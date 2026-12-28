@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Reports - Pharmacy POS</title>
+  <meta name="theme-color" content="#0f766e">
+  <link rel="manifest" href="./manifest.json"><link rel="stylesheet" href="./style.css">
+</head>
+<body class="report">
+  <header><a href="./index.html">‹ Home</a><h1>Reports</h1><span id="net"></span></header>
+  <main>
+    <div class="row noprint" id="mode"><button data-m="day" aria-pressed="true">Daily</button><button data-m="month" aria-pressed="false">Monthly</button><button id="print" style="margin-left:auto">Print</button></div>
+    <div class="row day noprint" style="margin-top:10px"><button id="prev" aria-label="Previous">‹</button><input type="date" id="day" aria-label="Date"><input type="month" id="month" aria-label="Month" hidden><button id="next" aria-label="Next">›</button></div>
+    <h2 id="title" style="margin:20px 0 0"></h2>
+    <section class="card"><div class="stats" id="stats"></div><p class="muted" id="note"></p></section>
+    <section class="card" id="closing"><h2>Closing cash count</h2>
+      <form id="cashForm" novalidate><div class="grid"><label>Starting cash<input name="start" inputmode="decimal" placeholder="0" autocomplete="off"></label><label>Cash counted<input name="counted" inputmode="decimal" autocomplete="off"></label></div>
+        <div class="line" style="margin-top:14px"><span>Expected cash</span><b id="expected"></b></div><div class="line big"><span id="diffLabel">Difference</span><span id="diff"></span></div>
+        <p class="error" id="cashError" role="alert"></p><p class="muted" id="cashSaved" role="status"></p><button class="main noprint">Save count</button></form></section>
+    <section class="card" id="daysCard"><h2>Sales by day</h2><div class="scroll"><table id="days"></table></div></section>
+    <section class="card"><h2>Best sellers</h2><div class="scroll"><table id="best"></table></div></section>
+    <section class="card"><h2>Senior and PWD discounts</h2><div class="scroll"><table id="discounts"></table></div></section>
+    <section class="card"><h2>Damaged, expired, and lost stock</h2><div class="scroll"><table id="losses"></table></div></section>
+    <section class="card noprint"><h2>Stock alerts now</h2><div class="menu" id="alerts"></div></section>
+  </main>
+  <script src="./dexie.min.js"></script><script src="./db.js"></script><script src="./app.js"></script><script src="./reports.js"></script>
+</body>
+</html>

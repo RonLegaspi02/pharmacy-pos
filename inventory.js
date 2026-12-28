@@ -186,4 +186,7 @@ onSubmit(el("adjustForm"), async () => {
   });
   el("adjustDlg").close(); await refresh(); showDetail(current.id);
 });
+// Galing sa Reports: inventory.html#low, #near, o #expired
+const wanted = el("filters").querySelector(`[data-f="${location.hash.slice(1).replace(/\W/g, "")}"]`);
+if (wanted) wanted.click();
 refresh().catch(e => { el("list").textContent = "❌ Could not open the database: " + e.message; });
