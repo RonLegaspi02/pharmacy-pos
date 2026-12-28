@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fil">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -10,16 +10,16 @@
 <body>
   <header><a href="./index.html">‹ Home</a><h1>Backup</h1><span id="net"></span></header>
   <main>
-    <section class="card"><h2>Gumawa ng backup</h2>
-      <p>I-save ang file sa Files o iCloud Drive. Huwag itong i-upload sa GitHub.</p>
-      <button class="main" id="export">Gumawa ng backup</button></section>
-    <section class="card"><h2>Ibalik ang backup</h2>
-      <p>Papalitan ng laman ng file ang lahat ng data sa app na ito.</p>
-      <input type="file" id="file" accept=".json,application/json" aria-label="Piliin ang backup file"></section>
+    <section class="card"><h2>Create a backup</h2>
+      <p>Save the file to Files or iCloud Drive. Do not upload it to GitHub.</p>
+      <button class="main" id="export">Create backup</button></section>
+    <section class="card"><h2>Restore a backup</h2>
+      <p>The file will replace all data in this app.</p>
+      <input type="file" id="file" accept=".json,application/json" aria-label="Choose the backup file"></section>
     <p id="msg" role="status"></p>
   </main>
-  <dialog id="confirm"><h2>Palitan ang lahat ng data?</h2><p id="info"></p>
-    <div class="row actions"><button id="no">Cancel</button><button class="danger" id="yes">Oo, palitan</button></div></dialog>
+  <dialog id="confirm"><h2>Replace all data?</h2><p id="info"></p>
+    <div class="row actions"><button id="no">Cancel</button><button class="danger" id="yes">Yes, replace</button></div></dialog>
   <script src="./dexie.min.js"></script><script src="./db.js"></script><script src="./app.js"></script>
   <script>
     const say = t => { el("msg").textContent = t; };
@@ -37,8 +37,8 @@
           document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
         }
         await db.settings.put({ key: "lastBackup", value: now.toISOString() });
-        say("✅ Nagawa ang backup. Tiyaking nasa Files o iCloud Drive ang " + name);
-      } catch (e) { say(e.name === "AbortError" ? "Hindi natuloy ang backup." : "❌ " + e.message); }
+        say("✅ Backup created. Make sure this file is in Files or iCloud Drive: " + name);
+      } catch (e) { say(e.name === "AbortError" ? "Backup cancelled." : "❌ " + e.message); }
     };
     el("file").onchange = async e => {
       const f = e.target.files[0]; e.target.value = "";
@@ -47,17 +47,17 @@
         const b = JSON.parse(await f.text());
         if (b.app !== "PharmacyPOS" || b.version !== 1 || !names.every(n => Array.isArray(b.data && b.data[n]))) throw 0;
         pending = b;
-        el("info").textContent = `Backup noong ${new Date(b.created).toLocaleString("en-PH")}: ${b.data.products.length} gamot, ${b.data.sales.length} benta. Mabubura ang kasalukuyang data.`;
+        el("info").textContent = `Backup from ${new Date(b.created).toLocaleString("en-PH")}: ${b.data.products.length} products, ${b.data.sales.length} sales. The current data will be erased.`;
         el("confirm").showModal();
-      } catch { say("❌ Hindi ito tamang backup file. Walang nabago."); }
+      } catch { say("❌ This is not a valid backup file. Nothing was changed."); }
     };
     el("no").onclick = () => el("confirm").close();
     el("yes").onclick = async () => {
       el("confirm").close();
       try {
         await db.transaction("rw", db.tables, async () => { for (const n of names) { await db.table(n).clear(); await db.table(n).bulkAdd(pending.data[n]); } await db.settings.put({ key: "lastBackup", value: pending.created }); });
-        say("✅ Naibalik na ang data.");
-      } catch (e) { say("❌ Hindi naibalik, walang nabago: " + e.message); }
+        say("✅ Data restored.");
+      } catch (e) { say("❌ Restore failed, nothing was changed: " + e.message); }
     };
   </script>
 </body>

@@ -11,6 +11,10 @@ addEventListener("offline", showNetwork);
 showNetwork();
 const offlineReady = "serviceWorker" in navigator
   ? navigator.serviceWorker.register("./sw.js").then(() => navigator.serviceWorker.ready)
-  : Promise.reject(new Error("Kailangan ng HTTPS na address"));
+  : Promise.reject(new Error("An HTTPS address is required"));
 offlineReady.catch(() => {});
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+// Kapag may bagong bersyon, kusang nire-refresh ang home page.
+if (el("summary") && "serviceWorker" in navigator && navigator.serviceWorker.controller) {
+  navigator.serviceWorker.addEventListener("controllerchange", () => location.reload(), { once: true });
+}

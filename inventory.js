@@ -34,8 +34,8 @@ async function refresh() {
 function tags(p) {
   const t = [];
   if (p.rx) t.push(["", "Rx"]);
-  if (p.low) t.push(["warn", p.stock ? "Paubos" : "Walang stock"]);
-  if (p.near) t.push(["warn", "Malapit mag-expire"]);
+  if (p.low) t.push(["warn", p.stock ? "Low stock" : "Out of stock"]);
+  if (p.near) t.push(["warn", "Expiring soon"]);
   if (p.expired) t.push(["bad", `${p.expired} expired`]);
   return t.map(([c, s]) => make("span", { className: "tag " + c, textContent: s }));
 }
@@ -46,11 +46,11 @@ function render() {
   el("list").replaceChildren(...shown.map(p => {
     const b = make("button", { className: "item" },
       make("span", {}, make("b", { textContent: productName(p) }), make("small", { textContent: [p.brand, p.category].filter(Boolean).join(" · ") }), ...tags(p)),
-      make("span", {}, make("b", { textContent: `${p.stock} piraso` }), make("small", { textContent: p.price ? peso(p.price) + " / piraso" : "Wala pang presyo" })));
+      make("span", {}, make("b", { textContent: `${p.stock} pieces` }), make("small", { textContent: p.price ? peso(p.price) + " / piece" : "No price yet" })));
     b.onclick = () => showDetail(p.id);
     return b;
   }));
-  if (!shown.length) el("list").append(make("p", { className: "card", textContent: items.length ? "Walang nahanap." : "Wala pang gamot. I-tap ang “+ Bagong gamot” para magsimula." }));
+  if (!shown.length) el("list").append(make("p", { className: "card", textContent: items.length ? "No results found." : "No medicines yet. Tap “+ New medicine” to start." }));
 }
 
 // Tubo <-> presyo: baguhin ang isa, kusang susunod ang isa.
@@ -63,12 +63,12 @@ linkPrice(pf, () => current && current.cost);
 function openProduct(p) {
   editing = !!p; current = p;
   el("productForm").reset();
-  el("productTitle").textContent = p ? "I-edit ang gamot" : "Bagong gamot";
+  el("productTitle").textContent = p ? "Edit medicine" : "New medicine";
   el("priceFields").hidden = !p || !p.price;
   if (p) {
     for (const k of ["generic", "brand", "strength", "form", "category", "perBanig", "perBox", "reorder", "price", "priceBanig", "priceBox"]) pf[k].value = p[k] || "";
     pf.rx.value = p.rx ? "1" : "";
-    el("costNote").textContent = `Huling puhunan: ${peso(p.cost)} bawat piraso`;
+    el("costNote").textContent = `Last cost: ${peso(p.cost)} per piece`;
     pf.price.oninput();
   }
   open(el("productDlg"));
@@ -78,23 +78,23 @@ el("add").onclick = () => openProduct(null);
 onSubmit(el("productForm"), async () => {
   const d = {};
   for (const k of ["generic", "brand", "strength", "form", "category"]) d[k] = pf[k].value.trim();
-  if (!d.generic) throw new Error("Ilagay ang generic name.");
+  if (!d.generic) throw new Error("Enter the generic name.");
   d.rx = pf.rx.value === "1";
-  for (const [k, label] of [["perBanig", "Piraso bawat banig"], ["perBox", "Piraso bawat box"], ["reorder", "Reorder level"]]) {
+  for (const [k, label] of [["perBanig", "Pieces per blister pack"], ["perBox", "Pieces per box"], ["reorder", "Reorder level"]]) {
     d[k] = num(pf[k].value) ?? 0;
-    if (!isWhole(d[k])) throw new Error(label + ": buong numero lang.");
+    if (!isWhole(d[k])) throw new Error(label + ": whole numbers only.");
   }
   const same = items.find(x => x.id !== (current && current.id) &&
     ["generic", "brand", "strength", "form"].every(k => (x[k] || "").toLowerCase() === d[k].toLowerCase()));
-  if (same) throw new Error("Nasa listahan na ang gamot na ito.");
+  if (same) throw new Error("This medicine is already on the list.");
   if (editing) {
     if (current.price) {
       d.price = num(pf.price.value);
-      if (!isMoney(d.price) || !d.price) throw new Error("Ilagay ang tamang presyo bawat piraso.");
+      if (!isMoney(d.price) || !d.price) throw new Error("Enter a valid price per piece.");
       d.price = round2(d.price);
       for (const k of ["priceBanig", "priceBox"]) {
         d[k] = num(pf[k].value) ?? 0;
-        if (!isMoney(d[k])) throw new Error("Mali ang presyo ng banig o box.");
+        if (!isMoney(d[k])) throw new Error("The blister pack or box price is not valid.");
       }
     }
     await db.products.update(current.id, d);
@@ -113,29 +113,29 @@ function openStock(p) {
   current = p;
   el("stockForm").reset();
   el("stockName").textContent = [productName(p), p.brand].filter(Boolean).join(" · ");
-  sf.unit.replaceChildren(make("option", { value: "piraso", textContent: "Piraso" }));
-  if (p.perBanig) sf.unit.append(make("option", { value: "banig", textContent: `Banig (${p.perBanig} piraso)` }));
-  if (p.perBox) sf.unit.append(make("option", { value: "box", textContent: `Box (${p.perBox} piraso)` }));
+  sf.unit.replaceChildren(make("option", { value: "piece", textContent: "Piece" }));
+  if (p.perBanig) sf.unit.append(make("option", { value: "banig", textContent: `Blister pack (${p.perBanig} pieces)` }));
+  if (p.perBox) sf.unit.append(make("option", { value: "box", textContent: `Box (${p.perBox} pieces)` }));
   sf.markup.value = p.cost ? round2((p.price / p.cost - 1) * 100) : "";
   sf.price.value = p.price || "";
-  el("pieceCost").textContent = p.price ? `Kasalukuyang presyo: ${peso(p.price)} bawat piraso` : "";
-  const fixed = [p.priceBanig && `banig ${peso(p.priceBanig)}`, p.priceBox && `box ${peso(p.priceBox)}`].filter(Boolean);
-  el("fixedNote").textContent = fixed.length ? `Hindi magbabago ang nakatakdang presyo ng ${fixed.join(" at ")}. Palitan sa “I-edit” kung kailangan.` : "";
+  el("pieceCost").textContent = p.price ? `Current price: ${peso(p.price)} per piece` : "";
+  const fixed = [p.priceBanig && `blister pack ${peso(p.priceBanig)}`, p.priceBox && `box ${peso(p.priceBox)}`].filter(Boolean);
+  el("fixedNote").textContent = fixed.length ? `These set prices will not change: ${fixed.join(", ")}. Use “Edit” to change them.` : "";
   open(el("stockDlg"));
 }
 sf.cost.oninput = sf.unit.onchange = () => {
   const c = stockCost();
-  el("pieceCost").textContent = (c ? `Puhunan: ${peso(c)} bawat piraso. ` : "") + (current.price ? `Kasalukuyang presyo: ${peso(current.price)}` : "");
+  el("pieceCost").textContent = (c ? `Cost: ${peso(c)} per piece. ` : "") + (current.price ? `Current price: ${peso(current.price)}` : "");
   if (sf.markup.value !== "") sf.markup.oninput(); else sf.price.oninput();
 };
 onSubmit(el("stockForm"), async () => {
   const qty = num(sf.qty.value), cost = num(sf.cost.value), price = num(sf.price.value);
-  if (!isWhole(qty) || !qty) throw new Error("Ilagay kung ilan ang dumating (buong numero).");
-  if (cost === null || !isMoney(cost)) throw new Error("Ilagay ang puhunan.");
-  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(sf.expiry.value)) throw new Error("Ilagay ang expiry (halimbawa 2028-05).");
+  if (!isWhole(qty) || !qty) throw new Error("Enter the quantity received (whole number).");
+  if (cost === null || !isMoney(cost)) throw new Error("Enter the cost.");
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(sf.expiry.value)) throw new Error("Enter the expiry (for example 2028-05).");
   const expiry = endOfMonth(sf.expiry.value);
-  if (expiry < today()) throw new Error("Expired na ang petsang iyan. Pakitingnan ulit.");
-  if (!isMoney(price) || !price) throw new Error("Ilagay ang presyo ng benta.");
+  if (expiry < today()) throw new Error("That date has already passed. Please check it.");
+  if (!isMoney(price) || !price) throw new Error("Enter the selling price.");
   const pieceCost = stockCost(), id = current.id;
   await db.transaction("rw", db.products, db.batches, async () => {
     await db.batches.add({ productId: id, expiry, qty: qty * unitSize(), cost: pieceCost, supplier: sf.supplier.value.trim() });
@@ -148,22 +148,22 @@ function showDetail(id) {
   const p = current = items.find(x => x.id === id), box = el("detail");
   const btn = (text, cls, fn) => make("button", { type: "button", className: cls, textContent: text, onclick: fn });
   const go = fn => () => { el("detailDlg").close(); fn(); };
-  const prices = p.price ? [`Piraso ${peso(p.price)}`, p.perBanig && `Banig ${peso(unitPrice(p, "banig"))}`, p.perBox && `Box ${peso(unitPrice(p, "box"))}`].filter(Boolean).join(" · ") : "Wala pang presyo";
+  const prices = p.price ? [`Piece ${peso(p.price)}`, p.perBanig && `Blister pack ${peso(unitPrice(p, "banig"))}`, p.perBox && `Box ${peso(unitPrice(p, "box"))}`].filter(Boolean).join(" · ") : "No price yet";
   box.replaceChildren(...[
     make("h2", { textContent: productName(p) }),
     make("p", { className: "muted", textContent: [p.brand, p.category].filter(Boolean).join(" · ") }),
     make("div", {}, ...tags(p)),
-    make("p", {}, make("b", { textContent: `${p.stock} piraso ang puwedeng ibenta` })),
+    make("p", {}, make("b", { textContent: `${p.stock} pieces available to sell` })),
     make("p", { textContent: prices }),
-    make("p", { className: "muted", textContent: p.cost ? `Puhunan ${peso(p.cost)} · Tubo ${round2((p.price / p.cost - 1) * 100)}%` : "" }),
-    make("h3", { textContent: "Stock ayon sa expiry" }),
+    make("p", { className: "muted", textContent: p.cost ? `Cost ${peso(p.cost)} · Markup ${round2((p.price / p.cost - 1) * 100)}%` : "" }),
+    make("h3", { textContent: "Stock by expiry" }),
     ...p.batches.map(b => make("div", { className: "batch" },
-      make("span", {}, make("b", { textContent: `${b.qty} piraso` }), make("br"), make("small", { textContent: `${b.expiry < today() ? "EXPIRED" : "Exp"} ${expiryText(b.expiry)} · Puhunan ${peso(b.cost)}${b.supplier ? " · " + b.supplier : ""}` })),
-      btn("Ayusin", "", go(() => openAdjust(p, b))))),
-    p.batches.length ? null : make("p", { className: "muted", textContent: "Walang stock." }),
+      make("span", {}, make("b", { textContent: `${b.qty} pieces` }), make("br"), make("small", { textContent: `${b.expiry < today() ? "EXPIRED" : "Exp"} ${expiryText(b.expiry)} · Cost ${peso(b.cost)}${b.supplier ? " · " + b.supplier : ""}` })),
+      btn("Adjust", "", go(() => openAdjust(p, b))))),
+    p.batches.length ? null : make("p", { className: "muted", textContent: "No stock." }),
     make("div", { className: "row actions" },
-      p.batches.length ? null : btn("Itago ang gamot", "danger", async () => { await db.products.update(p.id, { archived: true }); el("detailDlg").close(); refresh(); }),
-      btn("Isara", "", () => el("detailDlg").close()), btn("I-edit", "", go(() => openProduct(p))), btn("+ Bagong stock", "main", go(() => openStock(p))))].filter(Boolean));
+      p.batches.length ? null : btn("Hide medicine", "danger", async () => { await db.products.update(p.id, { archived: true }); el("detailDlg").close(); refresh(); }),
+      btn("Close", "", () => el("detailDlg").close()), btn("Edit", "", go(() => openProduct(p))), btn("+ Add stock", "main", go(() => openStock(p))))].filter(Boolean));
   if (!el("detailDlg").open) el("detailDlg").showModal();
 }
 
@@ -171,19 +171,19 @@ function openAdjust(p, b) {
   current = p; currentBatch = b;
   el("adjustForm").reset();
   if (b.expiry < today()) { af.reason.value = "Expired"; af.qty.value = b.qty; }
-  el("adjustInfo").textContent = `${productName(p)} · Exp ${expiryText(b.expiry)} · ${b.qty} piraso sa record`;
+  el("adjustInfo").textContent = `${productName(p)} · Exp ${expiryText(b.expiry)} · ${b.qty} pieces on record`;
   af.reason.onchange(); open(el("adjustDlg"));
 }
-af.reason.onchange = () => { el("adjustLabel").textContent = af.reason.value === "Maling bilang" ? "Tamang bilang (piraso)" : "Ilang piraso ang ibabawas"; };
+af.reason.onchange = () => { el("adjustLabel").textContent = af.reason.value === "Wrong count" ? "Correct count (pieces)" : "Pieces to remove"; };
 onSubmit(el("adjustForm"), async () => {
-  const n = num(af.qty.value), reason = af.reason.value, count = reason === "Maling bilang";
-  if (n === null || !isWhole(n) || (!count && !n)) throw new Error("Maglagay ng buong numero.");
+  const n = num(af.qty.value), reason = af.reason.value, count = reason === "Wrong count";
+  if (n === null || !isWhole(n) || (!count && !n)) throw new Error("Enter a whole number.");
   await db.transaction("rw", db.batches, db.adjustments, async () => {
     const b = await db.batches.get(currentBatch.id), after = count ? n : b.qty - n;
-    if (after < 0) throw new Error(`${b.qty} piraso lang ang nasa record.`);
+    if (after < 0) throw new Error(`${b.qty} pieces on record only.`);
     await db.batches.update(b.id, { qty: after });
     await db.adjustments.add({ date: new Date().toISOString(), productId: b.productId, batchId: b.id, reason, before: b.qty, after });
   });
   el("adjustDlg").close(); await refresh(); showDetail(current.id);
 });
-refresh().catch(e => { el("list").textContent = "❌ Hindi mabuksan ang database: " + e.message; });
+refresh().catch(e => { el("list").textContent = "❌ Could not open the database: " + e.message; });

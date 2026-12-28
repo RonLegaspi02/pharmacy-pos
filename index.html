@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fil">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -17,32 +17,32 @@
     <nav class="menu">
       <a href="./inventory.html">Inventory</a>
       <a href="./backup.html">Backup</a>
-      <div>POS<small>Susunod</small></div>
-      <div>Sales<small>Susunod</small></div>
-      <div>Reports<small>Susunod</small></div>
+      <div>POS<small>Coming soon</small></div>
+      <div>Sales<small>Coming soon</small></div>
+      <div>Reports<small>Coming soon</small></div>
     </nav>
-    <section class="card"><h2>Stock ngayon</h2><div id="summary">Binubuksan...</div></section>
-    <section class="card"><h2>Status ng app</h2>
-      <p id="installed"></p><p id="ready">⏳ Inihahanda ang offline mode...</p><p id="lastBackup"></p>
+    <section class="card"><h2>Stock today</h2><div id="summary">Loading...</div></section>
+    <section class="card"><h2>App status</h2>
+      <p id="installed"></p><p id="ready">⏳ Preparing offline mode...</p><p id="lastBackup"></p>
     </section>
   </main>
   <script src="./dexie.min.js"></script><script src="./db.js"></script><script src="./app.js"></script>
   <script>
     const installed = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
-    el("installed").textContent = installed ? "✅ Nakabukas mula sa Home Screen"
-      : "⚠️ Nasa browser pa. Buksan sa Safari, i-tap ang Share, tapos Add to Home Screen. Hiwalay ang data dito sa data ng app sa Home Screen.";
-    offlineReady.then(() => { el("ready").textContent = "✅ Handa na sa offline"; })
-      .catch(e => { el("ready").textContent = "❌ Hindi gumana ang offline mode: " + e.message; });
+    el("installed").textContent = installed ? "✅ Opened from the Home Screen"
+      : "⚠️ You are in a browser. Open this in Safari, tap Share, then Add to Home Screen. Data saved here is separate from the Home Screen app.";
+    offlineReady.then(() => { el("ready").textContent = "✅ Ready to work offline"; })
+      .catch(e => { el("ready").textContent = "❌ Offline mode failed: " + e.message; });
     (async () => {
       const list = await loadInventory();
       el("summary").replaceChildren(
-        make("span", { className: "tag", textContent: `${list.length} gamot` }),
-        make("span", { className: "tag warn", textContent: `${list.filter(p => p.low).length} paubos` }),
-        make("span", { className: "tag warn", textContent: `${list.filter(p => p.near).length} malapit mag-expire` }),
-        make("span", { className: "tag bad", textContent: `${list.filter(p => p.expired).length} may expired` }));
+        make("span", { className: "tag", textContent: `${list.length} products` }),
+        make("span", { className: "tag warn", textContent: `${list.filter(p => p.low).length} low stock` }),
+        make("span", { className: "tag warn", textContent: `${list.filter(p => p.near).length} expiring soon` }),
+        make("span", { className: "tag bad", textContent: `${list.filter(p => p.expired).length} with expired stock` }));
       const last = await db.settings.get("lastBackup");
-      el("lastBackup").textContent = last ? "Huling backup: " + new Date(last.value).toLocaleString("en-PH") : "⚠️ Wala pang backup";
-    })().catch(e => { el("summary").textContent = "❌ Hindi mabuksan ang database: " + e.message; });
+      el("lastBackup").textContent = last ? "Last backup: " + new Date(last.value).toLocaleString("en-PH") : "⚠️ No backup yet";
+    })().catch(e => { el("summary").textContent = "❌ Could not open the database: " + e.message; });
   </script>
 </body>
 </html>
