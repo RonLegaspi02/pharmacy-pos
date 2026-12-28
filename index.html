@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="locked">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -24,10 +24,13 @@
     <section class="card"><h2>Stock today</h2><div id="summary">Loading...</div></section>
     <section class="card"><h2>App status</h2>
       <p id="installed"></p><p id="ready">⏳ Preparing offline mode...</p><p id="lastBackup"></p>
+      <div class="row"><button id="lockNow">Lock now</button><button id="changePin">Change PIN</button></div>
     </section>
   </main>
-  <script src="./dexie.min.js"></script><script src="./db.js"></script><script src="./app.js"></script>
+  <script src="./dexie.min.js"></script><script src="./db.js"></script><script src="./app.js"></script><script src="./lock.js"></script>
   <script>
+    el("lockNow").onclick = () => Lock.lock();
+    el("changePin").onclick = () => Lock.change();
     const installed = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
     el("installed").textContent = installed ? "✅ Opened from the Home Screen"
       : "⚠️ You are in a browser. Open this in Safari, tap Share, then Add to Home Screen. Data saved here is separate from the Home Screen app.";

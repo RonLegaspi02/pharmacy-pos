@@ -75,3 +75,11 @@ td button { min-height: 40px; padding: 4px 12px; }
   body.report > main { display: block !important; max-width: none; padding: 0; } .report .noprint { display: none !important; }
   .report .card { border: 0; padding: 0; break-inside: avoid-page; } body { background: #fff; }
 }
+html.locked body > *:not(.lock) { display: none !important; }
+dialog.lock { width: 100vw; height: 100dvh; max-width: none; max-height: none; border-radius: 0; margin: 0; background: #f1f5f4; }
+dialog.lock[open] { display: grid; place-items: center; }
+.lockbox { width: min(320px, 100%); text-align: center; }
+.dots { display: flex; justify-content: center; gap: 14px; margin: 22px 0 6px; } .dots i { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #0f766e; } .dots i.on { background: #0f766e; }
+.keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 20px 0 12px; } .keys button { min-height: 66px; font-size: 26px; touch-action: manipulation; }
+button.link { border: 0; background: none; color: #0f766e; }
+.code { font-size: 38px; font-weight: 700; letter-spacing: 2px; font-variant-numeric: tabular-nums; margin: 18px 0; }

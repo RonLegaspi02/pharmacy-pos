@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="locked">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -20,7 +20,7 @@
   </main>
   <dialog id="confirm"><h2>Replace all data?</h2><p id="info"></p>
     <div class="row actions"><button id="no">Cancel</button><button class="danger" id="yes">Yes, replace</button></div></dialog>
-  <script src="./dexie.min.js"></script><script src="./db.js"></script><script src="./app.js"></script>
+  <script src="./dexie.min.js"></script><script src="./db.js"></script><script src="./app.js"></script><script src="./lock.js"></script>
   <script>
     const say = t => { el("msg").textContent = t; };
     const names = db.tables.map(t => t.name);
@@ -29,6 +29,7 @@
       try {
         const data = {};
         await db.transaction("r", db.tables, async () => { for (const n of names) data[n] = await db.table(n).toArray(); });
+        data.settings = data.settings.filter(s => s.key !== "pin"); // hindi isinasama ang PIN sa file
         const now = new Date(), name = `pharmacy-backup-${today()}-${pad(now.getHours())}${pad(now.getMinutes())}.json`;
         const file = new File([JSON.stringify({ app: "PharmacyPOS", version: 1, created: now.toISOString(), data })], name, { type: "application/json" });
         if (navigator.maxTouchPoints > 0 && navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file] });
@@ -57,7 +58,10 @@
     el("yes").onclick = async () => {
       el("confirm").close();
       try {
-        await db.transaction("rw", db.tables, async () => { for (const n of names) { await db.table(n).clear(); await db.table(n).bulkAdd(pending.data[n]); } await db.settings.put({ key: "lastBackup", value: pending.created }); });
+        await db.transaction("rw", db.tables, async () => {
+          const pin = await db.settings.get("pin"); // mananatili ang PIN ng iPad na ito
+          for (const n of names) { await db.table(n).clear(); await db.table(n).bulkAdd(pending.data[n]); } await db.settings.put({ key: "lastBackup", value: pending.created });
+          if (pin) await db.settings.put(pin); });
         say("✅ Data restored.");
       } catch (e) { say("❌ Restore failed, nothing was changed: " + e.message); }
     };
