@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sales - Pharmacy POS</title>
+  <meta name="theme-color" content="#0f766e">
+  <link rel="manifest" href="./manifest.json"><link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header><a href="./index.html">‹ Home</a><h1>Sales</h1><span id="net"></span></header>
+  <main>
+    <div class="row day"><button id="prev" aria-label="Previous day">‹</button><input type="date" id="day" aria-label="Date"><button id="next" aria-label="Next day">›</button><button id="todayBtn">Today</button></div>
+    <form class="row" id="findForm" style="margin-top:10px"><input id="slip" inputmode="numeric" placeholder="Find by slip number" aria-label="Slip number" autocomplete="off"><button>Find</button></form>
+    <p class="error" id="findError" role="alert"></p>
+    <section class="card stats" id="stats"></section>
+    <div id="list"></div>
+    <div id="returns"></div>
+  </main>
+  <dialog id="saleDlg"><div id="receipt"></div><p id="history" class="muted"></p>
+    <div class="row actions"><button id="void" class="danger">Void sale</button><button id="return">Return items</button><button id="print">Print</button><button class="main" data-close>Close</button></div></dialog>
+  <dialog id="undoDlg"><form id="undoForm" novalidate>
+    <h2 id="undoTitle"></h2><p class="muted" id="undoInfo"></p>
+    <div id="undoLines"></div>
+    <label>Reason<select id="reason"></select></label>
+    <label class="check" id="restockRow"><input type="checkbox" id="restock"> Put the items back in stock</label>
+    <div class="line big"><span>Cash to give back</span><span id="refund"></span></div>
+    <p class="error" id="undoError" role="alert"></p>
+    <div class="row actions"><button type="button" data-close>Cancel</button><button class="main" id="undoSave"></button></div>
+  </form></dialog>
+  <script src="./dexie.min.js"></script><script src="./db.js"></script><script src="./app.js"></script><script src="./sales.js"></script>
+</body>
+</html>

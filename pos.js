@@ -3,7 +3,6 @@ let items = [], sold = new Map(), discType = "";
 let cart = []; // { productId, unit, qty }
 try { cart = JSON.parse(sessionStorage.getItem("cart")) || []; } catch {}
 
-const UNIT_NAMES = { piece: "Piece", banig: "Blister pack", box: "Box" };
 const find = id => items.find(p => p.id === id);
 const unitsOf = p => ["piece", p.perBanig && "banig", p.perBox && "box"].filter(Boolean);
 const pieces = (p, unit) => unit === "box" ? p.perBox : unit === "banig" ? p.perBanig : 1;
@@ -148,15 +147,7 @@ el("checkout").onclick = async () => {
 };
 
 function showReceipt(s, lines) {
-  const row = (a, b, big) => make("div", { className: "line" + (big ? " big" : "") }, make("span", { textContent: a }), make("span", { textContent: b }));
-  el("receipt").replaceChildren(...[
-    make("h2", { className: "center", textContent: "Sales slip" }),
-    make("p", { className: "center", textContent: `No. ${String(s.id).padStart(6, "0")} · ${new Date(s.date).toLocaleString("en-PH")}` }), make("hr"),
-    ...lines.map(l => make("div", {}, row(l.name, peso(l.total)), make("small", { textContent: `${l.qty} × ${peso(l.price)} / ${UNIT_NAMES[l.unit].toLowerCase()}` }))), make("hr"),
-    row("Subtotal", peso(s.subtotal)), s.discountType ? row(`${s.discountType} discount (20%)`, "−" + peso(s.discount)) : null,
-    row("Total", peso(s.total), true), row("Cash", peso(s.cash)), row("Change", peso(s.change), true),
-    s.discountType ? make("small", { textContent: `${s.discountType}: ${s.discountName} · ID ${s.discountId}` }) : null,
-    make("hr"), make("p", { className: "center", textContent: "This is not an official receipt." })].filter(Boolean));
+  el("receipt").replaceChildren(...slipNodes(s, lines));
   el("receiptDlg").showModal();
 }
 el("print").onclick = () => print();

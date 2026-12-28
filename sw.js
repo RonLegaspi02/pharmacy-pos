@@ -1,6 +1,6 @@
 // Palitan ang version (v2, v3...) tuwing may babaguhin kang file,
 // para makuha ng iPad ang bagong bersyon.
-const CACHE = "pharmacy-pos-v4";
+const CACHE = "pharmacy-pos-v5";
 
 // Idagdag dito ang bawat bagong file ng system.
 const FILES = [
@@ -8,6 +8,8 @@ const FILES = [
   "./index.html",
   "./pos.html",
   "./pos.js",
+  "./sales.html",
+  "./sales.js",
   "./inventory.html",
   "./backup.html",
   "./style.css",

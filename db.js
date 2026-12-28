@@ -9,6 +9,9 @@ db.version(1).stores({
   settings: "key"
 });
 
+// Mga void at return ng benta
+db.version(2).stores({ returns: "++id, saleId, date" });
+
 const NEAR_EXPIRY_DAYS = 90;
 const pad = n => String(n).padStart(2, "0");
 const dateText = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
