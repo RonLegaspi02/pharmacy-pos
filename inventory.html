@@ -14,7 +14,7 @@
       <button class="main" id="add">+ New medicine</button></div>
     <div class="row" id="filters" style="margin-top:12px">
       <button data-f="all" aria-pressed="true">All</button><button data-f="low" aria-pressed="false">Low stock</button>
-      <button data-f="near" aria-pressed="false">Expiring soon</button><button data-f="expired" aria-pressed="false">Expired</button>
+      <button data-f="near" aria-pressed="false">Expiring soon</button><button data-f="expired" aria-pressed="false">Expired</button><button data-f="pending" data-manager aria-pressed="false">To review</button>
     </div>
     <div id="list"></div>
   </main>
@@ -45,20 +45,21 @@
   </form></dialog>
 
   <dialog id="stockDlg"><form id="stockForm" novalidate>
-    <h2>Add stock</h2><p class="muted" id="stockName"></p>
+    <h2 id="stockTitle"></h2><p class="muted" id="stockName"></p>
     <div class="grid">
       <label>Unit received<select name="unit"></select></label>
-      <label>Quantity *<input name="qty" inputmode="numeric"></label>
-      <label>Cost per unit *<input name="cost" inputmode="decimal"></label>
+      <label id="qtyRow">Quantity *<input name="qty" inputmode="numeric"></label>
+      <label data-manager>Cost per unit *<input name="cost" inputmode="decimal"></label>
       <label>Expiry (month and year) *<input name="expiry" type="month"></label>
       <label>Supplier<input name="supplier" autocomplete="off"></label>
     </div>
-    <h3>Selling price</h3><p class="muted" id="pieceCost"></p>
+    <div data-manager><h3>Selling price</h3><p class="muted" id="pieceCost"></p>
     <div class="grid"><label>Markup (%)<input name="markup" inputmode="decimal"></label>
       <label>Price per piece *<input name="price" inputmode="decimal"></label></div>
-    <p class="muted" id="fixedNote"></p>
+    <p class="muted" id="fixedNote"></p></div>
+    <p class="muted" id="staffNote">The manager will add the cost and price.</p>
     <p class="error"></p>
-    <div class="row actions"><button type="button" data-close>Cancel</button><button class="main">Add stock</button></div>
+    <div class="row actions"><button type="button" data-close>Cancel</button><button class="main" id="stockSave">Add stock</button></div>
   </form></dialog>
 
   <dialog id="detailDlg"><div id="detail"></div></dialog>

@@ -10,10 +10,13 @@
 <body>
   <header><a href="./index.html">‹ Home</a><h1>Sales</h1><span id="net"></span></header>
   <main>
-    <div class="row day"><button id="prev" aria-label="Previous day">‹</button><input type="date" id="day" aria-label="Date"><button id="next" aria-label="Next day">›</button><button id="todayBtn">Today</button></div>
+    <div class="row day" data-manager><button id="prev" aria-label="Previous day">‹</button><input type="date" id="day" aria-label="Date"><button id="next" aria-label="Next day">›</button><button id="todayBtn">Today</button></div>
     <form class="row" id="findForm" style="margin-top:10px"><input id="slip" inputmode="numeric" placeholder="Find by slip number" aria-label="Slip number" autocomplete="off"><button>Find</button></form>
     <p class="error" id="findError" role="alert"></p>
     <section class="card stats" id="stats"></section>
+    <section class="card" id="closing" hidden><h2>Closing cash count</h2><p id="closed" class="muted" role="status"></p>
+      <form id="cashForm" novalidate><div class="grid"><label>Starting cash<input name="start" inputmode="decimal" placeholder="0" autocomplete="off"></label><label>Cash counted<input name="counted" inputmode="decimal" autocomplete="off"></label></div>
+        <p class="muted">Check it first. Only the manager can change it after you save.</p><p class="error" id="cashError" role="alert"></p><button class="main">Save count</button></form></section>
     <div id="list"></div>
     <div id="returns"></div>
   </main>

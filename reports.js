@@ -41,13 +41,15 @@ async function load() {
   const stat = (k, v) => make("div", {}, make("small", { textContent: k }), make("b", {}, v));
   el("stats").replaceChildren(stat("Transactions", String(t.count)), stat("Sales", peso(t.revenue)), stat("Refunds", peso(t.refunds)), stat("Net sales", amount(t.net)), stat("Cost of items sold", amount(t.cost)), stat("Profit", amount(t.profit)));
   const voided = allSales.length - sales.length;
-  el("note").textContent = `Profit = net sales − cost. Rent, salaries, and stock losses are not included.${voided ? ` ${voided} voided sale(s) not counted.` : ""}`;
+  const noCost = new Set(batches.filter(b => b.pending).map(b => b.id));
+  const estimated = items.some(i => i.batches.some(b => noCost.has(b.batchId)));
+  el("note").textContent = `${estimated ? "⚠️ Some items sold have no confirmed cost yet, so the profit is only an estimate. Review them in Inventory. " : ""}Profit = net sales − cost. Rent, salaries, and stock losses are not included.${voided ? ` ${voided} voided sale(s) not counted.` : ""}`;
 
   // Bilang ng cash sa pagsasara
   expectedSales = t.net;
   if (isDay) {
     f.start.value = saved ? saved.value.start : ""; f.counted.value = saved ? saved.value.counted : "";
-    el("cashError").textContent = ""; el("cashSaved").textContent = saved ? "Saved " + new Date(saved.value.savedAt).toLocaleString("en-PH") : "";
+    el("cashError").textContent = ""; el("cashSaved").textContent = saved ? "Saved " + new Date(saved.value.savedAt).toLocaleString("en-PH") + (saved.value.by ? " by " + roleName(saved.value.by) : "") : "";
     showCash();
   }
 
@@ -101,7 +103,7 @@ el("cashForm").onsubmit = async e => {
   if (counted === null || ![start, counted].every(n => Number.isFinite(n) && n >= 0)) { el("cashError").textContent = "Enter the cash counted."; return; }
   try {
     const savedAt = new Date().toISOString();
-    await db.settings.put({ key: "cash-" + el("day").value, value: { start, counted, savedAt } });
+    await db.settings.put({ key: "cash-" + el("day").value, value: { start, counted, savedAt, by: "manager" } });
     el("cashSaved").textContent = "✅ Saved " + new Date(savedAt).toLocaleString("en-PH");
   } catch (err) { el("cashError").textContent = err.message; }
 };

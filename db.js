@@ -29,10 +29,12 @@ const unitPrice = (p, unit) =>
 async function loadInventory() {
   const [products, batches] = await Promise.all([db.products.toArray(), db.batches.toArray()]);
   const now = today(), near = daysFromNow(NEAR_EXPIRY_DAYS), map = new Map();
-  for (const p of products) map.set(p.id, Object.assign(p, { batches: [], stock: 0, expired: 0, near: 0 }));
+  for (const p of products) map.set(p.id, Object.assign(p, { batches: [], stock: 0, expired: 0, near: 0, pending: 0 }));
   for (const b of batches) {
     const p = map.get(b.productId);
-    if (!p || b.qty <= 0) continue;
+    if (!p) continue;
+    if (b.pending) p.pending++; // galing sa staff, wala pang puhunan
+    if (b.qty <= 0 && !b.pending) continue;
     p.batches.push(b);
     if (b.expiry < now) p.expired += b.qty;
     else { p.stock += b.qty; if (b.expiry <= near) p.near += b.qty; }

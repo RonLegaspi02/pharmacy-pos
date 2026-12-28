@@ -12,24 +12,28 @@
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-  <header><h1>Pharmacy POS</h1><span id="net"></span></header>
+  <header><h1>Pharmacy POS</h1><b id="who" style="margin-left:auto"></b><span id="net"></span></header>
   <main>
     <nav class="menu">
       <a class="primary" href="./pos.html">POS</a>
       <a href="./sales.html">Sales</a>
       <a href="./inventory.html">Inventory</a>
-      <a href="./reports.html">Reports</a>
-      <a href="./backup.html">Backup</a>
+      <a data-manager href="./reports.html">Reports</a>
+      <a data-manager href="./backup.html">Backup</a>
     </nav>
-    <section class="card"><h2>Stock today</h2><div id="summary">Loading...</div></section>
+    <section class="card"><h2>Stock today</h2><div id="summary">Loading...</div><p id="review" data-manager hidden><a href="./inventory.html#pending"></a></p></section>
     <section class="card"><h2>App status</h2>
-      <p id="installed"></p><p id="ready">⏳ Preparing offline mode...</p><p id="lastBackup"></p>
-      <div class="row"><button id="lockNow">Lock now</button><button id="changePin">Change PIN</button></div>
+      <p id="installed"></p><p id="ready">⏳ Preparing offline mode...</p><p id="lastBackup" data-manager></p><p id="staffPinNote" data-manager></p>
+      <div class="row"><button id="lockNow">Lock / switch user</button><button id="changePin" data-manager>Change manager PIN</button><button id="staffPin" data-manager>Set staff PIN</button></div>
     </section>
   </main>
   <script src="./dexie.min.js"></script><script src="./db.js"></script><script src="./app.js"></script><script src="./lock.js"></script>
   <script>
     el("lockNow").onclick = () => Lock.lock();
+    el("who").textContent = roleName(Lock.role());
+    const staffNote = async () => { el("staffPinNote").textContent = await db.settings.get("staffPin") ? "✅ Staff PIN is set" : "⚠️ No staff PIN yet. Tap “Set staff PIN” so the staff can log in."; };
+    staffNote();
+    el("staffPin").onclick = () => Lock.setStaff(staffNote);
     el("changePin").onclick = () => Lock.change();
     const installed = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
     el("installed").textContent = installed ? "✅ Opened from the Home Screen"
@@ -43,6 +47,9 @@
         make("span", { className: "tag warn", textContent: `${list.filter(p => p.low).length} low stock` }),
         make("span", { className: "tag warn", textContent: `${list.filter(p => p.near).length} expiring soon` }),
         make("span", { className: "tag bad", textContent: `${list.filter(p => p.expired).length} with expired stock` }));
+      const waiting = list.reduce((n, p) => n + p.pending, 0);
+      el("review").hidden = !waiting;
+      el("review").firstChild.textContent = `${waiting} delivery item(s) need a cost and price ›`;
       const last = await db.settings.get("lastBackup");
       el("lastBackup").textContent = last ? "Last backup: " + new Date(last.value).toLocaleString("en-PH") : "⚠️ No backup yet";
     })().catch(e => { el("summary").textContent = "❌ Could not open the database: " + e.message; });

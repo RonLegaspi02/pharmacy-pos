@@ -1,3 +1,4 @@
+let reviewing = null; // delivery ng staff na nilalagyan ng puhunan
 let items = [], filter = "all", current = null, currentBatch = null, editing = false;
 const num = v => { const s = String(v).replace(/,/g, "").trim(); return s === "" ? null : Number(s); };
 const isWhole = n => Number.isInteger(n) && n >= 0;
@@ -35,6 +36,7 @@ function tags(p) {
   const t = [];
   if (p.rx) t.push(["", "Rx"]);
   if (p.low) t.push(["warn", p.stock ? "Low stock" : "Out of stock"]);
+  if (p.pending && isManager()) t.push(["warn", "Needs cost and price"]);
   if (p.near) t.push(["warn", "Expiring soon"]);
   if (p.expired) t.push(["bad", `${p.expired} expired`]);
   return t.map(([c, s]) => make("span", { className: "tag " + c, textContent: s }));
@@ -109,13 +111,21 @@ onSubmit(el("productForm"), async () => {
 const unitSize = () => sf.unit.value === "box" ? current.perBox : sf.unit.value === "banig" ? current.perBanig : 1;
 const stockCost = () => { const c = num(sf.cost.value); return isMoney(c) ? c / unitSize() : 0; };
 linkPrice(sf, stockCost);
-function openStock(p) {
-  current = p;
+function openStock(p, batch = null) {
+  current = p; reviewing = batch;
   el("stockForm").reset();
   el("stockName").textContent = [productName(p), p.brand].filter(Boolean).join(" · ");
   sf.unit.replaceChildren(make("option", { value: "piece", textContent: "Piece" }));
   if (p.perBanig) sf.unit.append(make("option", { value: "banig", textContent: `Blister pack (${p.perBanig} pieces)` }));
   if (p.perBox) sf.unit.append(make("option", { value: "box", textContent: `Box (${p.perBox} pieces)` }));
+  el("stockTitle").textContent = batch ? "Review delivery" : "Add stock";
+  el("stockSave").textContent = batch ? "Save cost and price" : "Add stock";
+  el("qtyRow").hidden = !!batch; el("staffNote").hidden = isManager();
+  if (batch) {
+    el("stockName").textContent += ` · ${batch.received} pieces received${batch.added ? " " + new Date(batch.added).toLocaleDateString("en-PH") : ""}`;
+    sf.unit.value = batch.unit; if (!sf.unit.value) sf.unit.value = "piece";
+    sf.expiry.value = batch.expiry.slice(0, 7); sf.supplier.value = batch.supplier || "";
+  }
   sf.markup.value = p.cost ? round2((p.price / p.cost - 1) * 100) : "";
   sf.price.value = p.price || "";
   el("pieceCost").textContent = p.price ? `Current price: ${peso(p.price)} per piece` : "";
@@ -130,15 +140,26 @@ sf.cost.oninput = sf.unit.onchange = () => {
 };
 onSubmit(el("stockForm"), async () => {
   const qty = num(sf.qty.value), cost = num(sf.cost.value), price = num(sf.price.value);
-  if (!isWhole(qty) || !qty) throw new Error("Enter the quantity received (whole number).");
-  if (cost === null || !isMoney(cost)) throw new Error("Enter the cost.");
+  if (!reviewing && (!isWhole(qty) || !qty)) throw new Error("Enter the quantity received (whole number).");
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(sf.expiry.value)) throw new Error("Enter the expiry (for example 2028-05).");
   const expiry = endOfMonth(sf.expiry.value);
-  if (expiry < today()) throw new Error("That date has already passed. Please check it.");
+  if (expiry < today() && !(reviewing && reviewing.expiry === expiry)) throw new Error("That date has already passed. Please check it.");
+  const id = current.id, supplier = sf.supplier.value.trim();
+  if (!isManager()) { // staff: dami at expiry lang; tantiyang puhunan muna hanggang ma-review ng manager
+    await db.batches.add({ productId: id, expiry, qty: qty * unitSize(), received: qty * unitSize(), unit: sf.unit.value, cost: current.cost || 0, supplier, pending: true, by: "staff", added: new Date().toISOString() });
+    el("stockDlg").close(); await refresh(); return showDetail(id);
+  }
+  if (cost === null || !isMoney(cost)) throw new Error("Enter the cost.");
   if (!isMoney(price) || !price) throw new Error("Enter the selling price.");
-  const pieceCost = stockCost(), id = current.id;
-  await db.transaction("rw", db.products, db.batches, async () => {
-    await db.batches.add({ productId: id, expiry, qty: qty * unitSize(), cost: pieceCost, supplier: sf.supplier.value.trim() });
+  const pieceCost = stockCost();
+  await db.transaction("rw", db.products, db.batches, db.saleItems, db.returns, async () => {
+    if (reviewing) {
+      const bid = reviewing.id;
+      await db.batches.update(bid, { cost: pieceCost, expiry, supplier, pending: false });
+      // Kung may nabenta na bago ang review, itama rin ang puhunan doon para tama ang profit.
+      await db.saleItems.where("productId").equals(id).modify(i => { for (const b of i.batches) if (b.batchId === bid) b.cost = pieceCost; });
+      await db.returns.toCollection().modify(r => { for (const i of r.items) for (const b of i.batches || []) if (b.batchId === bid) { i.cost += b.qty * (pieceCost - b.cost); b.cost = pieceCost; } });
+    } else await db.batches.add({ productId: id, expiry, qty: qty * unitSize(), cost: pieceCost, supplier, by: "manager", added: new Date().toISOString() });
     await db.products.update(id, { cost: pieceCost, price: round2(price) });
   });
   el("stockDlg").close(); await refresh(); showDetail(id);
@@ -155,15 +176,15 @@ function showDetail(id) {
     make("div", {}, ...tags(p)),
     make("p", {}, make("b", { textContent: `${p.stock} pieces available to sell` })),
     make("p", { textContent: prices }),
-    make("p", { className: "muted", textContent: p.cost ? `Cost ${peso(p.cost)} · Markup ${round2((p.price / p.cost - 1) * 100)}%` : "" }),
+    make("p", { className: "muted", textContent: p.cost && isManager() ? `Cost ${peso(p.cost)} · Markup ${round2((p.price / p.cost - 1) * 100)}%` : "" }),
     make("h3", { textContent: "Stock by expiry" }),
     ...p.batches.map(b => make("div", { className: "batch" },
-      make("span", {}, make("b", { textContent: `${b.qty} pieces` }), make("br"), make("small", { textContent: `${b.expiry < today() ? "EXPIRED" : "Exp"} ${expiryText(b.expiry)} · Cost ${peso(b.cost)}${b.supplier ? " · " + b.supplier : ""}` })),
-      btn("Adjust", "", go(() => openAdjust(p, b))))),
+      make("span", {}, make("b", { textContent: `${b.qty} pieces` }), make("br"), make("small", { textContent: `${b.expiry < today() ? "EXPIRED" : "Exp"} ${expiryText(b.expiry)}${!isManager() ? "" : b.pending ? " · No cost yet" : ` · Cost ${peso(b.cost)}`}${b.supplier ? " · " + b.supplier : ""}` })),
+      isManager() ? make("span", { className: "row" }, b.pending ? btn("Set cost", "main", go(() => openStock(p, b))) : null, btn("Adjust", "", go(() => openAdjust(p, b)))) : null)),
     p.batches.length ? null : make("p", { className: "muted", textContent: "No stock." }),
     make("div", { className: "row actions" },
-      p.batches.length ? null : btn("Hide medicine", "danger", async () => { await db.products.update(p.id, { archived: true }); el("detailDlg").close(); refresh(); }),
-      btn("Close", "", () => el("detailDlg").close()), btn("Edit", "", go(() => openProduct(p))), btn("+ Add stock", "main", go(() => openStock(p))))].filter(Boolean));
+      p.batches.length || !isManager() ? null : btn("Hide medicine", "danger", async () => { await db.products.update(p.id, { archived: true }); el("detailDlg").close(); refresh(); }),
+      btn("Close", "", () => el("detailDlg").close()), isManager() ? btn("Edit", "", go(() => openProduct(p))) : null, btn("+ Add stock", "main", go(() => openStock(p))))].filter(Boolean));
   if (!el("detailDlg").open) el("detailDlg").showModal();
 }
 
@@ -182,11 +203,11 @@ onSubmit(el("adjustForm"), async () => {
     const b = await db.batches.get(currentBatch.id), after = count ? n : b.qty - n;
     if (after < 0) throw new Error(`${b.qty} pieces on record only.`);
     await db.batches.update(b.id, { qty: after });
-    await db.adjustments.add({ date: new Date().toISOString(), productId: b.productId, batchId: b.id, reason, before: b.qty, after });
+    await db.adjustments.add({ date: new Date().toISOString(), productId: b.productId, batchId: b.id, reason, before: b.qty, after, by: Lock.role() });
   });
   el("adjustDlg").close(); await refresh(); showDetail(current.id);
 });
-// Galing sa Reports: inventory.html#low, #near, o #expired
+// Galing sa Reports: inventory.html#low, #near, #expired, o #pending
 const wanted = el("filters").querySelector(`[data-f="${location.hash.slice(1).replace(/\W/g, "")}"]`);
-if (wanted) wanted.click();
+if (wanted && (wanted.dataset.f !== "pending" || isManager())) wanted.click();
 refresh().catch(e => { el("list").textContent = "❌ Could not open the database: " + e.message; });

@@ -83,3 +83,5 @@ dialog.lock[open] { display: grid; place-items: center; }
 .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 20px 0 12px; } .keys button { min-height: 66px; font-size: 26px; touch-action: manipulation; }
 button.link { border: 0; background: none; color: #0f766e; }
 .code { font-size: 38px; font-weight: 700; letter-spacing: 2px; font-variant-numeric: tabular-nums; margin: 18px 0; }
+html:not([data-role=manager]) [data-manager] { display: none !important; }
+#review a { color: #7a4b00; font-weight: 600; display: inline-block; padding: 8px 0; }

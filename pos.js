@@ -116,7 +116,7 @@ async function saveSale() {
   if (cash === null || !Number.isFinite(cash)) throw new Error("Enter the cash received.");
   if (cash < t.total) throw new Error("The cash received is not enough.");
   const sale = { date: new Date().toISOString(), day: today(), ...t, cash: round2(cash), change: round2(cash - t.total),
-    discountType: discType, discountName: discType ? name : "", discountId: discType ? idNo : "", status: "completed" };
+    discountType: discType, discountName: discType ? name : "", discountId: discType ? idNo : "", status: "completed", by: Lock.role() };
   const lines = cart.map(l => { const p = find(l.productId); return { productId: p.id, name: productName(p), brand: p.brand || "", unit: l.unit, qty: l.qty, pieces: l.qty * pieces(p, l.unit), price: unitPrice(p, l.unit), total: lineTotal(l) }; });
   await db.transaction("rw", db.sales, db.saleItems, db.batches, async () => {
     sale.id = await db.sales.add({ ...sale });
