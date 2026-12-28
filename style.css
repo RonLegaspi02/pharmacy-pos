@@ -29,3 +29,34 @@ dialog { border: 0; border-radius: 16px; padding: 22px; width: min(680px, calc(1
 dialog::backdrop { background: rgb(10 30 27 / .5); }
 .actions { margin-top: 20px; justify-content: flex-end; }
 .error { color: #b42318; font-weight: 600; margin: 12px 0 0; } .error:empty { display: none; }
+[hidden] { display: none !important; }
+.menu a.primary { background: #0f766e; color: #fff; border-color: #0f766e; }
+.line { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.line h2 { margin: 0; }
+.big { font-size: 24px; font-weight: 700; padding: 8px 0; }
+.totals { border-top: 1px solid #c5d3d0; margin: 18px 0 12px; padding-top: 10px; line-height: 1.7; }
+.wide { width: 100%; min-height: 56px; font-size: 19px; margin-top: 10px; }
+button:disabled { opacity: .5; }
+.pos main { max-width: 1200px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 400px); gap: 20px; align-items: start; }
+.pos .card { margin: 0; }
+.products { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 10px; margin-top: 12px; }
+.products button { text-align: left; font-weight: 400; padding: 12px; border-color: #c5d3d0; min-height: 104px; }
+.products b, .products small { display: block; }
+.cartItem { border-top: 1px solid #dde6e4; padding: 12px 0; }
+.cartItem .row { margin-top: 8px; flex-wrap: nowrap; }
+.cartItem .row input { width: 62px; min-width: 0; flex: none; text-align: center; padding: 8px 4px; }
+.cartItem .row select { min-width: 0; flex: 1; }
+.cartItem .row button { padding: 8px 14px; }
+#jump, #jump.off { display: none !important; }
+#receipt { max-width: 340px; margin: 0 auto; font-size: 16px; line-height: 1.5; }
+#receipt .center { text-align: center; } #receipt hr { border: 0; border-top: 1px dashed #5b6f6c; }
+@media (max-width: 760px) {
+  .pos main { grid-template-columns: minmax(0, 1fr); padding-bottom: 100px; }
+  .pos #cart { scroll-margin-top: 90px; }
+  #jump:not(.off):not([hidden]) { display: block !important; position: fixed; left: 16px; right: 16px; bottom: calc(14px + env(safe-area-inset-bottom)); background: #17302d; color: #fff; text-align: center; font-weight: 700; text-decoration: none; padding: 15px; border-radius: 12px; }
+}
+@media print {
+  dialog::backdrop { display: none; }
+  body > *:not(dialog) { display: none !important; }
+  dialog { position: static; width: 100%; max-height: none; padding: 0; } dialog .actions { display: none; }
+}

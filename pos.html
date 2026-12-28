@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>POS - Pharmacy POS</title>
+  <meta name="theme-color" content="#0f766e">
+  <link rel="manifest" href="./manifest.json"><link rel="stylesheet" href="./style.css">
+</head>
+<body class="pos">
+  <header><a href="./index.html">‹ Home</a><h1>POS</h1><span id="net"></span></header>
+  <main>
+    <section>
+      <input id="search" type="search" placeholder="Search medicine" aria-label="Search medicine" autocomplete="off">
+      <div id="products" class="products"></div>
+    </section>
+    <section class="card" id="cart">
+      <div class="line"><h2>Cart</h2><button id="clear">Clear</button></div>
+      <div id="lines"></div>
+      <div id="pay">
+        <h3>Discount</h3>
+        <div class="row" id="disc"><button data-d="" aria-pressed="true">None</button><button data-d="Senior" aria-pressed="false">Senior 20%</button><button data-d="PWD" aria-pressed="false">PWD 20%</button></div>
+        <div class="grid" id="holder" hidden style="margin-top:12px">
+          <label>Name *<input id="discName" autocomplete="off"></label><label>ID number *<input id="discId" autocomplete="off"></label></div>
+        <div class="totals">
+          <div class="line"><span>Subtotal</span><span id="subtotal"></span></div>
+          <div class="line" id="discLine"><span>Discount</span><span id="discount"></span></div>
+          <div class="line big"><span>Total</span><span id="total"></span></div></div>
+        <label>Cash received<input id="cash" inputmode="decimal" autocomplete="off"></label>
+        <div class="row" id="quick" style="margin-top:10px"></div>
+        <div class="line big"><span id="changeLabel">Change</span><span id="change"></span></div>
+        <p class="error" id="error" role="alert"></p>
+        <button class="main wide" id="checkout">Complete sale</button>
+      </div>
+    </section>
+  </main>
+  <a id="jump" href="#cart" hidden></a>
+  <dialog id="receiptDlg"><div id="receipt"></div>
+    <div class="row actions"><button id="print">Print</button><button class="main" id="newSale">New sale</button></div></dialog>
+  <script src="./dexie.min.js"></script><script src="./db.js"></script><script src="./app.js"></script><script src="./pos.js"></script>
+</body>
+</html>
