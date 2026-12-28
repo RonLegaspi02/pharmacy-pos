@@ -1,0 +1,189 @@
+let items = [], filter = "all", current = null, currentBatch = null, editing = false;
+const num = v => { const s = String(v).replace(/,/g, "").trim(); return s === "" ? null : Number(s); };
+const isWhole = n => Number.isInteger(n) && n >= 0;
+const isMoney = n => Number.isFinite(n) && n >= 0;
+const pf = el("productForm").elements, sf = el("stockForm").elements, af = el("adjustForm").elements;
+const expiryText = d => new Date(d + "T00:00").toLocaleDateString("en-PH", { month: "short", year: "numeric" });
+
+document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => b.closest("dialog").close());
+el("search").oninput = render;
+el("filters").onclick = e => {
+  if (!e.target.dataset.f) return;
+  filter = e.target.dataset.f;
+  for (const b of el("filters").children) b.setAttribute("aria-pressed", b === e.target);
+  render();
+};
+
+// Nagse-save nang isang beses lang kahit ma-double tap, at ipinapakita ang error.
+function onSubmit(form, save) {
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const btn = form.querySelector("button.main"), msg = form.querySelector(".error");
+    if (btn.disabled) return;
+    btn.disabled = true; msg.textContent = "";
+    try { await save(); } catch (err) { msg.textContent = err.message; } finally { btn.disabled = false; }
+  };
+}
+function open(dlg) { const m = dlg.querySelector(".error"); if (m) m.textContent = ""; dlg.showModal(); }
+
+async function refresh() {
+  items = await loadInventory();
+  el("cats").replaceChildren(...[...new Set(items.map(p => p.category).filter(Boolean))].map(c => make("option", { value: c })));
+  render();
+}
+function tags(p) {
+  const t = [];
+  if (p.rx) t.push(["", "Rx"]);
+  if (p.low) t.push(["warn", p.stock ? "Paubos" : "Walang stock"]);
+  if (p.near) t.push(["warn", "Malapit mag-expire"]);
+  if (p.expired) t.push(["bad", `${p.expired} expired`]);
+  return t.map(([c, s]) => make("span", { className: "tag " + c, textContent: s }));
+}
+function render() {
+  const words = el("search").value.toLowerCase().split(/\s+/).filter(Boolean);
+  const shown = items.filter(p => (filter === "all" || p[filter]) &&
+    words.every(w => [p.generic, p.brand, p.strength, p.form, p.category].join(" ").toLowerCase().includes(w)));
+  el("list").replaceChildren(...shown.map(p => {
+    const b = make("button", { className: "item" },
+      make("span", {}, make("b", { textContent: productName(p) }), make("small", { textContent: [p.brand, p.category].filter(Boolean).join(" · ") }), ...tags(p)),
+      make("span", {}, make("b", { textContent: `${p.stock} piraso` }), make("small", { textContent: p.price ? peso(p.price) + " / piraso" : "Wala pang presyo" })));
+    b.onclick = () => showDetail(p.id);
+    return b;
+  }));
+  if (!shown.length) el("list").append(make("p", { className: "card", textContent: items.length ? "Walang nahanap." : "Wala pang gamot. I-tap ang “+ Bagong gamot” para magsimula." }));
+}
+
+// Tubo <-> presyo: baguhin ang isa, kusang susunod ang isa.
+function linkPrice(f, getCost) {
+  f.markup.oninput = () => { const c = getCost(), m = num(f.markup.value); if (c && Number.isFinite(m)) f.price.value = round2(c * (1 + m / 100)); };
+  f.price.oninput = () => { const c = getCost(), p = num(f.price.value); f.markup.value = c && Number.isFinite(p) ? round2((p / c - 1) * 100) : ""; };
+}
+linkPrice(pf, () => current && current.cost);
+
+function openProduct(p) {
+  editing = !!p; current = p;
+  el("productForm").reset();
+  el("productTitle").textContent = p ? "I-edit ang gamot" : "Bagong gamot";
+  el("priceFields").hidden = !p || !p.price;
+  if (p) {
+    for (const k of ["generic", "brand", "strength", "form", "category", "perBanig", "perBox", "reorder", "price", "priceBanig", "priceBox"]) pf[k].value = p[k] || "";
+    pf.rx.value = p.rx ? "1" : "";
+    el("costNote").textContent = `Huling puhunan: ${peso(p.cost)} bawat piraso`;
+    pf.price.oninput();
+  }
+  open(el("productDlg"));
+}
+el("add").onclick = () => openProduct(null);
+
+onSubmit(el("productForm"), async () => {
+  const d = {};
+  for (const k of ["generic", "brand", "strength", "form", "category"]) d[k] = pf[k].value.trim();
+  if (!d.generic) throw new Error("Ilagay ang generic name.");
+  d.rx = pf.rx.value === "1";
+  for (const [k, label] of [["perBanig", "Piraso bawat banig"], ["perBox", "Piraso bawat box"], ["reorder", "Reorder level"]]) {
+    d[k] = num(pf[k].value) ?? 0;
+    if (!isWhole(d[k])) throw new Error(label + ": buong numero lang.");
+  }
+  const same = items.find(x => x.id !== (current && current.id) &&
+    ["generic", "brand", "strength", "form"].every(k => (x[k] || "").toLowerCase() === d[k].toLowerCase()));
+  if (same) throw new Error("Nasa listahan na ang gamot na ito.");
+  if (editing) {
+    if (current.price) {
+      d.price = num(pf.price.value);
+      if (!isMoney(d.price) || !d.price) throw new Error("Ilagay ang tamang presyo bawat piraso.");
+      d.price = round2(d.price);
+      for (const k of ["priceBanig", "priceBox"]) {
+        d[k] = num(pf[k].value) ?? 0;
+        if (!isMoney(d[k])) throw new Error("Mali ang presyo ng banig o box.");
+      }
+    }
+    await db.products.update(current.id, d);
+    el("productDlg").close(); await refresh();
+    return showDetail(current.id);
+  }
+  const id = await db.products.add({ ...d, price: 0, priceBanig: 0, priceBox: 0, cost: 0 });
+  el("productDlg").close(); await refresh();
+  openStock(items.find(x => x.id === id));
+});
+
+const unitSize = () => sf.unit.value === "box" ? current.perBox : sf.unit.value === "banig" ? current.perBanig : 1;
+const stockCost = () => { const c = num(sf.cost.value); return isMoney(c) ? c / unitSize() : 0; };
+linkPrice(sf, stockCost);
+function openStock(p) {
+  current = p;
+  el("stockForm").reset();
+  el("stockName").textContent = [productName(p), p.brand].filter(Boolean).join(" · ");
+  sf.unit.replaceChildren(make("option", { value: "piraso", textContent: "Piraso" }));
+  if (p.perBanig) sf.unit.append(make("option", { value: "banig", textContent: `Banig (${p.perBanig} piraso)` }));
+  if (p.perBox) sf.unit.append(make("option", { value: "box", textContent: `Box (${p.perBox} piraso)` }));
+  sf.markup.value = p.cost ? round2((p.price / p.cost - 1) * 100) : "";
+  sf.price.value = p.price || "";
+  el("pieceCost").textContent = p.price ? `Kasalukuyang presyo: ${peso(p.price)} bawat piraso` : "";
+  const fixed = [p.priceBanig && `banig ${peso(p.priceBanig)}`, p.priceBox && `box ${peso(p.priceBox)}`].filter(Boolean);
+  el("fixedNote").textContent = fixed.length ? `Hindi magbabago ang nakatakdang presyo ng ${fixed.join(" at ")}. Palitan sa “I-edit” kung kailangan.` : "";
+  open(el("stockDlg"));
+}
+sf.cost.oninput = sf.unit.onchange = () => {
+  const c = stockCost();
+  el("pieceCost").textContent = (c ? `Puhunan: ${peso(c)} bawat piraso. ` : "") + (current.price ? `Kasalukuyang presyo: ${peso(current.price)}` : "");
+  if (sf.markup.value !== "") sf.markup.oninput(); else sf.price.oninput();
+};
+onSubmit(el("stockForm"), async () => {
+  const qty = num(sf.qty.value), cost = num(sf.cost.value), price = num(sf.price.value);
+  if (!isWhole(qty) || !qty) throw new Error("Ilagay kung ilan ang dumating (buong numero).");
+  if (cost === null || !isMoney(cost)) throw new Error("Ilagay ang puhunan.");
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(sf.expiry.value)) throw new Error("Ilagay ang expiry (halimbawa 2028-05).");
+  const expiry = endOfMonth(sf.expiry.value);
+  if (expiry < today()) throw new Error("Expired na ang petsang iyan. Pakitingnan ulit.");
+  if (!isMoney(price) || !price) throw new Error("Ilagay ang presyo ng benta.");
+  const pieceCost = stockCost(), id = current.id;
+  await db.transaction("rw", db.products, db.batches, async () => {
+    await db.batches.add({ productId: id, expiry, qty: qty * unitSize(), cost: pieceCost, supplier: sf.supplier.value.trim() });
+    await db.products.update(id, { cost: pieceCost, price: round2(price) });
+  });
+  el("stockDlg").close(); await refresh(); showDetail(id);
+});
+
+function showDetail(id) {
+  const p = current = items.find(x => x.id === id), box = el("detail");
+  const btn = (text, cls, fn) => make("button", { type: "button", className: cls, textContent: text, onclick: fn });
+  const go = fn => () => { el("detailDlg").close(); fn(); };
+  const prices = p.price ? [`Piraso ${peso(p.price)}`, p.perBanig && `Banig ${peso(unitPrice(p, "banig"))}`, p.perBox && `Box ${peso(unitPrice(p, "box"))}`].filter(Boolean).join(" · ") : "Wala pang presyo";
+  box.replaceChildren(...[
+    make("h2", { textContent: productName(p) }),
+    make("p", { className: "muted", textContent: [p.brand, p.category].filter(Boolean).join(" · ") }),
+    make("div", {}, ...tags(p)),
+    make("p", {}, make("b", { textContent: `${p.stock} piraso ang puwedeng ibenta` })),
+    make("p", { textContent: prices }),
+    make("p", { className: "muted", textContent: p.cost ? `Puhunan ${peso(p.cost)} · Tubo ${round2((p.price / p.cost - 1) * 100)}%` : "" }),
+    make("h3", { textContent: "Stock ayon sa expiry" }),
+    ...p.batches.map(b => make("div", { className: "batch" },
+      make("span", {}, make("b", { textContent: `${b.qty} piraso` }), make("br"), make("small", { textContent: `${b.expiry < today() ? "EXPIRED" : "Exp"} ${expiryText(b.expiry)} · Puhunan ${peso(b.cost)}${b.supplier ? " · " + b.supplier : ""}` })),
+      btn("Ayusin", "", go(() => openAdjust(p, b))))),
+    p.batches.length ? null : make("p", { className: "muted", textContent: "Walang stock." }),
+    make("div", { className: "row actions" },
+      p.batches.length ? null : btn("Itago ang gamot", "danger", async () => { await db.products.update(p.id, { archived: true }); el("detailDlg").close(); refresh(); }),
+      btn("Isara", "", () => el("detailDlg").close()), btn("I-edit", "", go(() => openProduct(p))), btn("+ Bagong stock", "main", go(() => openStock(p))))].filter(Boolean));
+  if (!el("detailDlg").open) el("detailDlg").showModal();
+}
+
+function openAdjust(p, b) {
+  current = p; currentBatch = b;
+  el("adjustForm").reset();
+  if (b.expiry < today()) { af.reason.value = "Expired"; af.qty.value = b.qty; }
+  el("adjustInfo").textContent = `${productName(p)} · Exp ${expiryText(b.expiry)} · ${b.qty} piraso sa record`;
+  af.reason.onchange(); open(el("adjustDlg"));
+}
+af.reason.onchange = () => { el("adjustLabel").textContent = af.reason.value === "Maling bilang" ? "Tamang bilang (piraso)" : "Ilang piraso ang ibabawas"; };
+onSubmit(el("adjustForm"), async () => {
+  const n = num(af.qty.value), reason = af.reason.value, count = reason === "Maling bilang";
+  if (n === null || !isWhole(n) || (!count && !n)) throw new Error("Maglagay ng buong numero.");
+  await db.transaction("rw", db.batches, db.adjustments, async () => {
+    const b = await db.batches.get(currentBatch.id), after = count ? n : b.qty - n;
+    if (after < 0) throw new Error(`${b.qty} piraso lang ang nasa record.`);
+    await db.batches.update(b.id, { qty: after });
+    await db.adjustments.add({ date: new Date().toISOString(), productId: b.productId, batchId: b.id, reason, before: b.qty, after });
+  });
+  el("adjustDlg").close(); await refresh(); showDetail(current.id);
+});
+refresh().catch(e => { el("list").textContent = "❌ Hindi mabuksan ang database: " + e.message; });

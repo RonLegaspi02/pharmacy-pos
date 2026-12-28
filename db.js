@@ -1,0 +1,42 @@
+// Database sa loob ng iPad. Ang stock ay LAGING per piraso.
+const db = new Dexie("PharmacyPOS");
+db.version(1).stores({
+  products: "++id, generic, brand, category",
+  batches: "++id, productId, expiry",
+  sales: "++id, date",
+  saleItems: "++id, saleId, productId",
+  adjustments: "++id, date, productId, batchId",
+  settings: "key"
+});
+
+const NEAR_EXPIRY_DAYS = 90;
+const pad = n => String(n).padStart(2, "0");
+const dateText = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const today = () => dateText(new Date());
+const daysFromNow = n => { const d = new Date(); d.setDate(d.getDate() + n); return dateText(d); };
+// "2027-05" -> "2027-05-31" (puwede pang ibenta hanggang huling araw ng buwan)
+const endOfMonth = ym => { const [y, m] = ym.split("-").map(Number); return dateText(new Date(y, m, 0)); };
+const round2 = n => Math.round((n + Number.EPSILON) * 100) / 100;
+const peso = n => "₱" + Number(n || 0).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const productName = p => [p.generic, p.strength, p.form].filter(Boolean).join(" ");
+const unitPrice = (p, unit) =>
+  unit === "box" ? (p.priceBox || round2(p.price * p.perBox)) :
+  unit === "banig" ? (p.priceBanig || round2(p.price * p.perBanig)) : p.price;
+
+async function loadInventory() {
+  const [products, batches] = await Promise.all([db.products.toArray(), db.batches.toArray()]);
+  const now = today(), near = daysFromNow(NEAR_EXPIRY_DAYS), map = new Map();
+  for (const p of products) map.set(p.id, Object.assign(p, { batches: [], stock: 0, expired: 0, near: 0 }));
+  for (const b of batches) {
+    const p = map.get(b.productId);
+    if (!p || b.qty <= 0) continue;
+    p.batches.push(b);
+    if (b.expiry < now) p.expired += b.qty;
+    else { p.stock += b.qty; if (b.expiry <= near) p.near += b.qty; }
+  }
+  for (const p of products) {
+    p.batches.sort((a, b) => a.expiry.localeCompare(b.expiry));
+    p.low = p.stock <= (p.reorder || 0);
+  }
+  return products.filter(p => !p.archived).sort((a, b) => productName(a).localeCompare(productName(b)));
+}

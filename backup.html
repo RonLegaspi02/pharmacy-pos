@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="fil">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Backup - Pharmacy POS</title>
+  <meta name="theme-color" content="#0f766e">
+  <link rel="manifest" href="./manifest.json"><link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header><a href="./index.html">‹ Home</a><h1>Backup</h1><span id="net"></span></header>
+  <main>
+    <section class="card"><h2>Gumawa ng backup</h2>
+      <p>I-save ang file sa Files o iCloud Drive. Huwag itong i-upload sa GitHub.</p>
+      <button class="main" id="export">Gumawa ng backup</button></section>
+    <section class="card"><h2>Ibalik ang backup</h2>
+      <p>Papalitan ng laman ng file ang lahat ng data sa app na ito.</p>
+      <input type="file" id="file" accept=".json,application/json" aria-label="Piliin ang backup file"></section>
+    <p id="msg" role="status"></p>
+  </main>
+  <dialog id="confirm"><h2>Palitan ang lahat ng data?</h2><p id="info"></p>
+    <div class="row actions"><button id="no">Cancel</button><button class="danger" id="yes">Oo, palitan</button></div></dialog>
+  <script src="./dexie.min.js"></script><script src="./db.js"></script><script src="./app.js"></script>
+  <script>
+    const say = t => { el("msg").textContent = t; };
+    const names = db.tables.map(t => t.name);
+    let pending = null;
+    el("export").onclick = async () => {
+      try {
+        const data = {};
+        await db.transaction("r", db.tables, async () => { for (const n of names) data[n] = await db.table(n).toArray(); });
+        const now = new Date(), name = `pharmacy-backup-${today()}-${pad(now.getHours())}${pad(now.getMinutes())}.json`;
+        const file = new File([JSON.stringify({ app: "PharmacyPOS", version: 1, created: now.toISOString(), data })], name, { type: "application/json" });
+        if (navigator.maxTouchPoints > 0 && navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file] });
+        else {
+          const url = URL.createObjectURL(file), a = make("a", { href: url, download: name });
+          document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+        }
+        await db.settings.put({ key: "lastBackup", value: now.toISOString() });
+        say("✅ Nagawa ang backup. Tiyaking nasa Files o iCloud Drive ang " + name);
+      } catch (e) { say(e.name === "AbortError" ? "Hindi natuloy ang backup." : "❌ " + e.message); }
+    };
+    el("file").onchange = async e => {
+      const f = e.target.files[0]; e.target.value = "";
+      if (!f) return;
+      try {
+        const b = JSON.parse(await f.text());
+        if (b.app !== "PharmacyPOS" || b.version !== 1 || !names.every(n => Array.isArray(b.data && b.data[n]))) throw 0;
+        pending = b;
+        el("info").textContent = `Backup noong ${new Date(b.created).toLocaleString("en-PH")}: ${b.data.products.length} gamot, ${b.data.sales.length} benta. Mabubura ang kasalukuyang data.`;
+        el("confirm").showModal();
+      } catch { say("❌ Hindi ito tamang backup file. Walang nabago."); }
+    };
+    el("no").onclick = () => el("confirm").close();
+    el("yes").onclick = async () => {
+      el("confirm").close();
+      try {
+        await db.transaction("rw", db.tables, async () => { for (const n of names) { await db.table(n).clear(); await db.table(n).bulkAdd(pending.data[n]); } await db.settings.put({ key: "lastBackup", value: pending.created }); });
+        say("✅ Naibalik na ang data.");
+      } catch (e) { say("❌ Hindi naibalik, walang nabago: " + e.message); }
+    };
+  </script>
+</body>
+</html>

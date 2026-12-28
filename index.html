@@ -9,66 +9,40 @@
   <meta name="apple-mobile-web-app-title" content="Pharmacy POS">
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icon-180.png">
-  <style>
-    * { box-sizing: border-box; }
-    body { margin: 0; font-family: -apple-system, system-ui, sans-serif; background: #f1f5f4; color: #17302d; }
-    header { background: #0f766e; color: #fff; padding: calc(16px + env(safe-area-inset-top)) 24px 16px;
-             display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-    h1 { font-size: 22px; margin: 0; }
-    #net { background: #fff; color: #17302d; border-radius: 99px; padding: 6px 14px; font-size: 15px; font-weight: 600; }
-    main { max-width: 900px; margin: 0 auto; padding: 24px; }
-    nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
-    nav button { min-height: 110px; font: inherit; font-size: 20px; font-weight: 600; border: 1px solid #c5d3d0;
-                 border-radius: 14px; background: #fff; color: #5b6f6c; }
-    nav small { display: block; font-size: 14px; font-weight: 400; margin-top: 6px; }
-    section { margin-top: 24px; background: #fff; border: 1px solid #c5d3d0; border-radius: 14px; padding: 8px 20px 16px; }
-    h2 { font-size: 18px; }
-    li { margin: 10px 0; font-size: 17px; }
-  </style>
+  <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-  <header>
-    <h1>Pharmacy POS</h1>
-    <span id="net"></span>
-  </header>
+  <header><h1>Pharmacy POS</h1><span id="net"></span></header>
   <main>
-    <nav>
-      <button disabled>POS<small>Step 5</small></button>
-      <button disabled>Inventory<small>Step 3</small></button>
-      <button disabled>Sales<small>Step 8</small></button>
-      <button disabled>Reports<small>Step 9</small></button>
+    <nav class="menu">
+      <a href="./inventory.html">Inventory</a>
+      <a href="./backup.html">Backup</a>
+      <div>POS<small>Susunod</small></div>
+      <div>Sales<small>Susunod</small></div>
+      <div>Reports<small>Susunod</small></div>
     </nav>
-    <section>
-      <h2>Offline check</h2>
-      <ul>
-        <li id="installed"></li>
-        <li id="ready">⏳ Inihahanda ang offline mode...</li>
-      </ul>
+    <section class="card"><h2>Stock ngayon</h2><div id="summary">Binubuksan...</div></section>
+    <section class="card"><h2>Status ng app</h2>
+      <p id="installed"></p><p id="ready">⏳ Inihahanda ang offline mode...</p><p id="lastBackup"></p>
     </section>
   </main>
+  <script src="./dexie.min.js"></script><script src="./db.js"></script><script src="./app.js"></script>
   <script>
-    const el = id => document.getElementById(id);
-
-    function showNetwork() {
-      el("net").textContent = navigator.onLine ? "Online" : "Offline";
-    }
-    addEventListener("online", showNetwork);
-    addEventListener("offline", showNetwork);
-    showNetwork();
-
     const installed = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
-    el("installed").textContent = installed
-      ? "✅ Nakabukas mula sa Home Screen"
-      : "⚠️ Nasa browser pa. I-tap ang Share, tapos Add to Home Screen";
-
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js")
-        .then(() => navigator.serviceWorker.ready)
-        .then(() => { el("ready").textContent = "✅ Handa na sa offline"; })
-        .catch(err => { el("ready").textContent = "❌ Hindi gumana ang offline mode: " + err.message; });
-    } else {
-      el("ready").textContent = "❌ Kailangan itong buksan sa HTTPS na address";
-    }
+    el("installed").textContent = installed ? "✅ Nakabukas mula sa Home Screen"
+      : "⚠️ Nasa browser pa. Buksan sa Safari, i-tap ang Share, tapos Add to Home Screen. Hiwalay ang data dito sa data ng app sa Home Screen.";
+    offlineReady.then(() => { el("ready").textContent = "✅ Handa na sa offline"; })
+      .catch(e => { el("ready").textContent = "❌ Hindi gumana ang offline mode: " + e.message; });
+    (async () => {
+      const list = await loadInventory();
+      el("summary").replaceChildren(
+        make("span", { className: "tag", textContent: `${list.length} gamot` }),
+        make("span", { className: "tag warn", textContent: `${list.filter(p => p.low).length} paubos` }),
+        make("span", { className: "tag warn", textContent: `${list.filter(p => p.near).length} malapit mag-expire` }),
+        make("span", { className: "tag bad", textContent: `${list.filter(p => p.expired).length} may expired` }));
+      const last = await db.settings.get("lastBackup");
+      el("lastBackup").textContent = last ? "Huling backup: " + new Date(last.value).toLocaleString("en-PH") : "⚠️ Wala pang backup";
+    })().catch(e => { el("summary").textContent = "❌ Hindi mabuksan ang database: " + e.message; });
   </script>
 </body>
 </html>

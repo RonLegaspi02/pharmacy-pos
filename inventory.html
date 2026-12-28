@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="fil">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Inventory - Pharmacy POS</title>
+  <meta name="theme-color" content="#0f766e">
+  <link rel="manifest" href="./manifest.json"><link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header><a href="./index.html">‹ Home</a><h1>Inventory</h1><span id="net"></span></header>
+  <main>
+    <div class="row"><input id="search" type="search" placeholder="Hanapin ang gamot o category" aria-label="Hanapin ang gamot">
+      <button class="main" id="add">+ Bagong gamot</button></div>
+    <div class="row" id="filters" style="margin-top:12px">
+      <button data-f="all" aria-pressed="true">Lahat</button><button data-f="low" aria-pressed="false">Paubos</button>
+      <button data-f="near" aria-pressed="false">Malapit mag-expire</button><button data-f="expired" aria-pressed="false">Expired</button>
+    </div>
+    <div id="list"></div>
+  </main>
+
+  <dialog id="productDlg"><form id="productForm" novalidate>
+    <h2 id="productTitle"></h2>
+    <div class="grid">
+      <label>Generic name *<input name="generic" autocomplete="off"></label>
+      <label>Brand name<input name="brand" autocomplete="off"></label>
+      <label>Strength<input name="strength" placeholder="500mg" autocomplete="off"></label>
+      <label>Form<input name="form" list="forms" placeholder="Tablet" autocomplete="off"></label>
+      <label>Category<input name="category" list="cats" autocomplete="off"></label>
+      <label>Uri<select name="rx"><option value="">OTC</option><option value="1">Rx (may reseta)</option></select></label>
+      <label>Piraso bawat banig<input name="perBanig" inputmode="numeric" placeholder="Blangko kung wala"></label>
+      <label>Piraso bawat box<input name="perBox" inputmode="numeric" placeholder="Blangko kung wala"></label>
+      <label>Reorder level (piraso)<input name="reorder" inputmode="numeric" placeholder="0"></label>
+    </div>
+    <div id="priceFields"><h3>Presyo</h3><p class="muted" id="costNote"></p><div class="grid">
+      <label>Tubo (%)<input name="markup" inputmode="decimal"></label>
+      <label>Presyo bawat piraso<input name="price" inputmode="decimal"></label>
+      <label>Presyo bawat banig<input name="priceBanig" inputmode="decimal" placeholder="Auto"></label>
+      <label>Presyo bawat box<input name="priceBox" inputmode="decimal" placeholder="Auto"></label>
+    </div><p class="muted">Kapag blangko ang banig o box: presyo ng piraso × bilang ng piraso.</p></div>
+    <datalist id="forms"><option>Tablet<option>Capsule<option>Syrup<option>Suspension<option>Drops<option>Cream<option>Ointment<option>Inhaler<option>Sachet</datalist>
+    <datalist id="cats"></datalist>
+    <p class="error"></p>
+    <div class="row actions"><button type="button" data-close>Cancel</button><button class="main">Save</button></div>
+  </form></dialog>
+
+  <dialog id="stockDlg"><form id="stockForm" novalidate>
+    <h2>Bagong stock</h2><p class="muted" id="stockName"></p>
+    <div class="grid">
+      <label>Unit na dumating<select name="unit"></select></label>
+      <label>Ilan *<input name="qty" inputmode="numeric"></label>
+      <label>Puhunan bawat unit *<input name="cost" inputmode="decimal"></label>
+      <label>Expiry (buwan at taon) *<input name="expiry" type="month"></label>
+      <label>Supplier<input name="supplier" autocomplete="off"></label>
+    </div>
+    <h3>Presyo ng benta</h3><p class="muted" id="pieceCost"></p>
+    <div class="grid"><label>Tubo (%)<input name="markup" inputmode="decimal"></label>
+      <label>Presyo bawat piraso *<input name="price" inputmode="decimal"></label></div>
+    <p class="muted" id="fixedNote"></p>
+    <p class="error"></p>
+    <div class="row actions"><button type="button" data-close>Cancel</button><button class="main">Idagdag ang stock</button></div>
+  </form></dialog>
+
+  <dialog id="detailDlg"><div id="detail"></div></dialog>
+
+  <dialog id="adjustDlg"><form id="adjustForm" novalidate>
+    <h2>Ayusin ang stock</h2><p class="muted" id="adjustInfo"></p>
+    <div class="grid"><label>Dahilan<select name="reason"><option>Sira</option><option>Expired</option><option>Nawala</option><option>Maling bilang</option></select></label>
+      <label><span id="adjustLabel"></span><input name="qty" inputmode="numeric"></label></div>
+    <p class="error"></p>
+    <div class="row actions"><button type="button" data-close>Cancel</button><button class="main">Save</button></div>
+  </form></dialog>
+  <script src="./dexie.min.js"></script><script src="./db.js"></script><script src="./app.js"></script><script src="./inventory.js"></script>
+</body>
+</html>
