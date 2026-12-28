@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="fil">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Pharmacy POS</title>
+  <meta name="theme-color" content="#0f766e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Pharmacy POS">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icon-180.png">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, system-ui, sans-serif; background: #f1f5f4; color: #17302d; }
+    header { background: #0f766e; color: #fff; padding: calc(16px + env(safe-area-inset-top)) 24px 16px;
+             display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    h1 { font-size: 22px; margin: 0; }
+    #net { background: #fff; color: #17302d; border-radius: 99px; padding: 6px 14px; font-size: 15px; font-weight: 600; }
+    main { max-width: 900px; margin: 0 auto; padding: 24px; }
+    nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
+    nav button { min-height: 110px; font: inherit; font-size: 20px; font-weight: 600; border: 1px solid #c5d3d0;
+                 border-radius: 14px; background: #fff; color: #5b6f6c; }
+    nav small { display: block; font-size: 14px; font-weight: 400; margin-top: 6px; }
+    section { margin-top: 24px; background: #fff; border: 1px solid #c5d3d0; border-radius: 14px; padding: 8px 20px 16px; }
+    h2 { font-size: 18px; }
+    li { margin: 10px 0; font-size: 17px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Pharmacy POS</h1>
+    <span id="net"></span>
+  </header>
+  <main>
+    <nav>
+      <button disabled>POS<small>Step 5</small></button>
+      <button disabled>Inventory<small>Step 3</small></button>
+      <button disabled>Sales<small>Step 8</small></button>
+      <button disabled>Reports<small>Step 9</small></button>
+    </nav>
+    <section>
+      <h2>Offline check</h2>
+      <ul>
+        <li id="installed"></li>
+        <li id="ready">⏳ Inihahanda ang offline mode...</li>
+      </ul>
+    </section>
+  </main>
+  <script>
+    const el = id => document.getElementById(id);
+
+    function showNetwork() {
+      el("net").textContent = navigator.onLine ? "Online" : "Offline";
+    }
+    addEventListener("online", showNetwork);
+    addEventListener("offline", showNetwork);
+    showNetwork();
+
+    const installed = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+    el("installed").textContent = installed
+      ? "✅ Nakabukas mula sa Home Screen"
+      : "⚠️ Nasa browser pa. I-tap ang Share, tapos Add to Home Screen";
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js")
+        .then(() => navigator.serviceWorker.ready)
+        .then(() => { el("ready").textContent = "✅ Handa na sa offline"; })
+        .catch(err => { el("ready").textContent = "❌ Hindi gumana ang offline mode: " + err.message; });
+    } else {
+      el("ready").textContent = "❌ Kailangan itong buksan sa HTTPS na address";
+    }
+  </script>
+</body>
+</html>

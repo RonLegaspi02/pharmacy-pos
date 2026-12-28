@@ -1,0 +1,38 @@
+// Palitan ang version (v2, v3...) tuwing may babaguhin kang file,
+// para makuha ng iPad ang bagong bersyon.
+const CACHE = "pharmacy-pos-v1";
+
+// Idagdag dito ang bawat bagong file ng system.
+const FILES = [
+  "./",
+  "./index.html",
+  "./manifest.json",
+  "./icon-180.png",
+  "./icon-512.png"
+];
+
+self.addEventListener("install", event => {
+  event.waitUntil(
+    caches.open(CACHE)
+      .then(cache => cache.addAll(FILES.map(f => new Request(f, { cache: "reload" }))))
+      .then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener("activate", event => {
+  event.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(
+        keys.filter(k => k.startsWith("pharmacy-pos-") && k !== CACHE).map(k => caches.delete(k))
+      ))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener("fetch", event => {
+  if (event.request.method !== "GET") return;
+  event.respondWith(
+    caches.match(event.request, { ignoreSearch: true })
+      .then(saved => saved || fetch(event.request))
+  );
+});
