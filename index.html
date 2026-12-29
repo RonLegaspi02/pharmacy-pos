@@ -3,25 +3,25 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Pharmacy POS</title>
-  <meta name="theme-color" content="#0f766e">
+  <title>Mar N Tess Pharmacy</title>
+  <meta name="theme-color" content="#ffffff">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Pharmacy POS">
+  <meta name="apple-mobile-web-app-title" content="Mar N Tess">
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icon-180.png">
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-  <header><h1>Pharmacy POS</h1><b id="who" style="margin-left:auto"></b><span id="net"></span></header>
+  <header><h1><img src="./logo.png" alt="Mar N Tess Pharmacy" width="960" height="252"></h1><b id="who"></b><span id="net"></span></header>
   <main>
     <nav class="menu">
-      <a class="primary" href="./pos.html">POS</a>
-      <a href="./sales.html">Sales</a>
+      <a class="forStaff" href="./pos.html">POS</a>
+      <a class="forManager" href="./sales.html">Sales</a>
       <a href="./inventory.html">Inventory</a>
-      <a data-manager href="./reports.html">Reports</a>
+      <a href="./reports.html">Reports</a>
       <a data-manager href="./backup.html">Backup</a>
     </nav>
-    <section class="card"><h2>Stock today</h2><div id="summary">Loading...</div><p id="review" data-manager hidden><a href="./inventory.html#pending"></a></p></section>
+    <section class="card"><h2>Stock today</h2><div id="summary">Loading...</div><p id="review" hidden><a href="./inventory.html#pending"></a></p></section>
     <section class="card"><h2>App status</h2>
       <p id="installed"></p><p id="ready">⏳ Preparing offline mode...</p><p id="lastBackup" data-manager></p><p id="staffPinNote" data-manager></p>
       <div class="row"><button id="lockNow">Lock / switch user</button><button id="changePin" data-manager>Change manager PIN</button><button id="staffPin" data-manager>Set staff PIN</button></div>

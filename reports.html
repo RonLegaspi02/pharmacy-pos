@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en" class="locked" data-only="manager">
+<html lang="en" class="locked">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Reports - Pharmacy POS</title>
-  <meta name="theme-color" content="#0f766e">
+  <title>Reports - Mar N Tess Pharmacy</title>
+  <meta name="theme-color" content="#ffffff">
   <link rel="manifest" href="./manifest.json"><link rel="stylesheet" href="./style.css">
 </head>
 <body class="report">
@@ -14,10 +14,6 @@
     <div class="row day noprint" style="margin-top:10px"><button id="prev" aria-label="Previous">‹</button><input type="date" id="day" aria-label="Date"><input type="month" id="month" aria-label="Month" hidden><button id="next" aria-label="Next">›</button></div>
     <h2 id="title" style="margin:20px 0 0"></h2>
     <section class="card"><div class="stats" id="stats"></div><p class="muted" id="note"></p></section>
-    <section class="card" id="closing"><h2>Closing cash count</h2>
-      <form id="cashForm" novalidate><div class="grid"><label>Starting cash<input name="start" inputmode="decimal" placeholder="0" autocomplete="off"></label><label>Cash counted<input name="counted" inputmode="decimal" autocomplete="off"></label></div>
-        <div class="line" style="margin-top:14px"><span>Expected cash</span><b id="expected"></b></div><div class="line big"><span id="diffLabel">Difference</span><span id="diff"></span></div>
-        <p class="error" id="cashError" role="alert"></p><p class="muted" id="cashSaved" role="status"></p><button class="main noprint">Save count</button></form></section>
     <section class="card" id="daysCard"><h2>Sales by day</h2><div class="scroll"><table id="days"></table></div></section>
     <section class="card"><h2>Best sellers</h2><div class="scroll"><table id="best"></table></div></section>
     <section class="card"><h2>Senior and PWD discounts</h2><div class="scroll"><table id="discounts"></table></div></section>

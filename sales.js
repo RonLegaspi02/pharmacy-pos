@@ -14,7 +14,6 @@ function dayRange(day) {
 const inDay = (table, day) => { const [a, b] = dayRange(day); return table.where("date").between(a, b, true, false).reverse().sortBy("date"); };
 
 async function load() {
-  if (!isManager()) el("day").value = today(); // staff: ngayong araw lang
   const day = el("day").value || (el("day").value = today());
   el("next").disabled = day >= today();
   const [sales, returns] = await Promise.all([inDay(db.sales, day), inDay(db.returns, day)]);
@@ -23,7 +22,7 @@ async function load() {
   const good = sales.filter(s => s.status !== "voided"), back = returns.filter(r => r.type === "return");
   const total = sum(good, s => s.total), refunds = sum(back, r => r.refund);
   const stat = (k, v) => make("div", {}, make("small", { textContent: k }), make("b", { textContent: v }));
-  el("stats").replaceChildren(stat("Transactions", good.length), ...(!isManager() ? [] : [stat("Sales", peso(total)), stat("Refunds", peso(refunds)), stat("Net cash", peso(round2(total - refunds))), stat("Senior/PWD discounts", peso(sum(good, s => s.discount)))]));
+  el("stats").replaceChildren(stat("Transactions", good.length), stat("Sales", peso(total)), stat("Refunds", peso(refunds)), stat("Net cash", peso(round2(total - refunds))), stat("Senior/PWD discounts", peso(sum(good, s => s.discount))));
   el("list").replaceChildren(...sales.map(s => {
     const its = all.filter(i => i.saleId === s.id), dead = s.status === "voided";
     const b = make("button", { className: "item", onclick: () => openSale(s.id) },
@@ -42,7 +41,7 @@ async function load() {
 
 async function openSale(id) {
   const found = await db.sales.get(id);
-  if (!found || (!isManager() && found.day !== today())) return false;
+  if (!found) return false;
   sale = found; lines = await db.saleItems.where("saleId").equals(id).toArray();
   const past = await db.returns.where("saleId").equals(id).sortBy("date");
   el("receipt").replaceChildren(...slipNodes(sale, lines));
@@ -139,24 +138,6 @@ el("print").onclick = () => print();
 el("findForm").onsubmit = async e => {
   e.preventDefault();
   const n = Number(el("slip").value.trim());
-  el("findError").textContent = Number.isInteger(n) && n > 0 && await openSale(n) ? "" : isManager() ? "No sale with that slip number." : "No sale today with that slip number. Ask the manager for older sales.";
+  el("findError").textContent = Number.isInteger(n) && n > 0 && await openSale(n) ? "" : "No sale with that slip number.";
 };
-// Bilang ng cash ng staff: isang beses lang, at hindi ipinapakita kung magkano ang dapat.
-async function showClosing() {
-  if (isManager()) return;
-  const saved = await db.settings.get("cash-" + today());
-  el("closing").hidden = false; el("cashForm").hidden = !!saved;
-  el("closed").textContent = saved ? `✅ Saved ${new Date(saved.value.savedAt).toLocaleString("en-PH")}. Cash counted: ${peso(saved.value.counted)}` : "";
-}
-el("cashForm").onsubmit = async e => {
-  e.preventDefault();
-  const f = el("cashForm").elements, num = v => { const s = v.replace(/[,₱\s]/g, ""); return s === "" ? null : Number(s); };
-  const start = num(f.start.value) ?? 0, counted = num(f.counted.value);
-  if (counted === null || ![start, counted].every(n => Number.isFinite(n) && n >= 0)) { el("cashError").textContent = "Enter the starting cash and the cash counted."; return; }
-  try {
-    await db.settings.add({ key: "cash-" + today(), value: { start, counted, savedAt: new Date().toISOString(), by: "staff" } });
-  } catch (err) { if (err.name !== "ConstraintError") { el("cashError").textContent = err.message; return; } }
-  showClosing();
-};
-showClosing();
 load().catch(e => { el("list").textContent = "❌ Could not open the database: " + e.message; });

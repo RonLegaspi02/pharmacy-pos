@@ -29,6 +29,7 @@ function open(dlg) { const m = dlg.querySelector(".error"); if (m) m.textContent
 
 async function refresh() {
   items = await loadInventory();
+  el("filters").querySelector('[data-f=pending]').hidden = !items.some(p => p.pending) && filter !== "pending";
   el("cats").replaceChildren(...[...new Set(items.map(p => p.category).filter(Boolean))].map(c => make("option", { value: c })));
   render();
 }
@@ -36,7 +37,7 @@ function tags(p) {
   const t = [];
   if (p.rx) t.push(["", "Rx"]);
   if (p.low) t.push(["warn", p.stock ? "Low stock" : "Out of stock"]);
-  if (p.pending && isManager()) t.push(["warn", "Needs cost and price"]);
+  if (p.pending) t.push(["warn", "Needs cost and price"]);
   if (p.near) t.push(["warn", "Expiring soon"]);
   if (p.expired) t.push(["bad", `${p.expired} expired`]);
   return t.map(([c, s]) => make("span", { className: "tag " + c, textContent: s }));
@@ -120,7 +121,7 @@ function openStock(p, batch = null) {
   if (p.perBox) sf.unit.append(make("option", { value: "box", textContent: `Box (${p.perBox} pieces)` }));
   el("stockTitle").textContent = batch ? "Review delivery" : "Add stock";
   el("stockSave").textContent = batch ? "Save cost and price" : "Add stock";
-  el("qtyRow").hidden = !!batch; el("staffNote").hidden = isManager();
+  el("qtyRow").hidden = !!batch;
   if (batch) {
     el("stockName").textContent += ` · ${batch.received} pieces received${batch.added ? " " + new Date(batch.added).toLocaleDateString("en-PH") : ""}`;
     sf.unit.value = batch.unit; if (!sf.unit.value) sf.unit.value = "piece";
@@ -145,10 +146,6 @@ onSubmit(el("stockForm"), async () => {
   const expiry = endOfMonth(sf.expiry.value);
   if (expiry < today() && !(reviewing && reviewing.expiry === expiry)) throw new Error("That date has already passed. Please check it.");
   const id = current.id, supplier = sf.supplier.value.trim();
-  if (!isManager()) { // staff: dami at expiry lang; tantiyang puhunan muna hanggang ma-review ng manager
-    await db.batches.add({ productId: id, expiry, qty: qty * unitSize(), received: qty * unitSize(), unit: sf.unit.value, cost: current.cost || 0, supplier, pending: true, by: "staff", added: new Date().toISOString() });
-    el("stockDlg").close(); await refresh(); return showDetail(id);
-  }
   if (cost === null || !isMoney(cost)) throw new Error("Enter the cost.");
   if (!isMoney(price) || !price) throw new Error("Enter the selling price.");
   const pieceCost = stockCost();
@@ -159,7 +156,7 @@ onSubmit(el("stockForm"), async () => {
       // Kung may nabenta na bago ang review, itama rin ang puhunan doon para tama ang profit.
       await db.saleItems.where("productId").equals(id).modify(i => { for (const b of i.batches) if (b.batchId === bid) b.cost = pieceCost; });
       await db.returns.toCollection().modify(r => { for (const i of r.items) for (const b of i.batches || []) if (b.batchId === bid) { i.cost += b.qty * (pieceCost - b.cost); b.cost = pieceCost; } });
-    } else await db.batches.add({ productId: id, expiry, qty: qty * unitSize(), cost: pieceCost, supplier, by: "manager", added: new Date().toISOString() });
+    } else await db.batches.add({ productId: id, expiry, qty: qty * unitSize(), cost: pieceCost, supplier, by: Lock.role(), added: new Date().toISOString() });
     await db.products.update(id, { cost: pieceCost, price: round2(price) });
   });
   el("stockDlg").close(); await refresh(); showDetail(id);
@@ -176,15 +173,15 @@ function showDetail(id) {
     make("div", {}, ...tags(p)),
     make("p", {}, make("b", { textContent: `${p.stock} pieces available to sell` })),
     make("p", { textContent: prices }),
-    make("p", { className: "muted", textContent: p.cost && isManager() ? `Cost ${peso(p.cost)} · Markup ${round2((p.price / p.cost - 1) * 100)}%` : "" }),
+    make("p", { className: "muted", textContent: p.cost ? `Cost ${peso(p.cost)} · Markup ${round2((p.price / p.cost - 1) * 100)}%` : "" }),
     make("h3", { textContent: "Stock by expiry" }),
     ...p.batches.map(b => make("div", { className: "batch" },
-      make("span", {}, make("b", { textContent: `${b.qty} pieces` }), make("br"), make("small", { textContent: `${b.expiry < today() ? "EXPIRED" : "Exp"} ${expiryText(b.expiry)}${!isManager() ? "" : b.pending ? " · No cost yet" : ` · Cost ${peso(b.cost)}`}${b.supplier ? " · " + b.supplier : ""}` })),
-      isManager() ? make("span", { className: "row" }, b.pending ? btn("Set cost", "main", go(() => openStock(p, b))) : null, btn("Adjust", "", go(() => openAdjust(p, b)))) : null)),
+      make("span", {}, make("b", { textContent: `${b.qty} pieces` }), make("br"), make("small", { textContent: `${b.expiry < today() ? "EXPIRED" : "Exp"} ${expiryText(b.expiry)}${b.pending ? " · No cost yet" : ` · Cost ${peso(b.cost)}`}${b.supplier ? " · " + b.supplier : ""}` })),
+      make("span", { className: "row" }, b.pending ? btn("Set cost", "main", go(() => openStock(p, b))) : null, btn("Adjust", "", go(() => openAdjust(p, b)))))),
     p.batches.length ? null : make("p", { className: "muted", textContent: "No stock." }),
     make("div", { className: "row actions" },
-      p.batches.length || !isManager() ? null : btn("Hide medicine", "danger", async () => { await db.products.update(p.id, { archived: true }); el("detailDlg").close(); refresh(); }),
-      btn("Close", "", () => el("detailDlg").close()), isManager() ? btn("Edit", "", go(() => openProduct(p))) : null, btn("+ Add stock", "main", go(() => openStock(p))))].filter(Boolean));
+      p.batches.length ? null : btn("Hide medicine", "danger", async () => { await db.products.update(p.id, { archived: true }); el("detailDlg").close(); refresh(); }),
+      btn("Close", "", () => el("detailDlg").close()), btn("Edit", "", go(() => openProduct(p))), btn("+ Add stock", "main", go(() => openStock(p))))].filter(Boolean));
   if (!el("detailDlg").open) el("detailDlg").showModal();
 }
 
@@ -209,5 +206,5 @@ onSubmit(el("adjustForm"), async () => {
 });
 // Galing sa Reports: inventory.html#low, #near, #expired, o #pending
 const wanted = el("filters").querySelector(`[data-f="${location.hash.slice(1).replace(/\W/g, "")}"]`);
-if (wanted && (wanted.dataset.f !== "pending" || isManager())) wanted.click();
+if (wanted) wanted.click();
 refresh().catch(e => { el("list").textContent = "❌ Could not open the database: " + e.message; });

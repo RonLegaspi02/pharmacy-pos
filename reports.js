@@ -1,5 +1,4 @@
-let mode = "day", expectedSales = 0, loadNo = 0;
-const f = el("cashForm").elements;
+let mode = "day", loadNo = 0;
 const sum = (a, fn) => a.reduce((n, x) => n + fn(x), 0);
 const toDate = s => { const [y, m, d = 1] = s.split("-").map(Number); return new Date(y, m - 1, d); };
 const thisMonth = () => today().slice(0, 7);
@@ -29,13 +28,13 @@ async function load() {
   const key = isDay ? el("day").value : el("month").value, start = toDate(key);
   const end = isDay ? new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1) : new Date(start.getFullYear(), start.getMonth() + 1, 1);
   const between = t => t.where("date").between(start.toISOString(), end.toISOString(), true, false).toArray();
-  const [allSales, allReturns, adjustments, inventory, products, batches, saved] = await Promise.all([between(db.sales), between(db.returns), between(db.adjustments), loadInventory(), db.products.toArray(), db.batches.toArray(), db.settings.get("cash-" + key)]);
+  const [allSales, allReturns, adjustments, inventory, products, batches] = await Promise.all([between(db.sales), between(db.returns), between(db.adjustments), loadInventory(), db.products.toArray(), db.batches.toArray()]);
   const sales = allSales.filter(s => s.status !== "voided"), returns = allReturns.filter(r => r.type === "return");
   const items = await db.saleItems.where("saleId").anyOf(sales.map(s => s.id)).toArray();
   if (mine !== loadNo) return;
   const t = compute(sales, items, returns);
 
-  el("day").hidden = !isDay; el("month").hidden = isDay; el("closing").hidden = !isDay; el("daysCard").hidden = isDay;
+  el("day").hidden = !isDay; el("month").hidden = isDay; el("daysCard").hidden = isDay;
   el("next").disabled = key >= (isDay ? today() : thisMonth());
   el("title").textContent = isDay ? longDate(key) : start.toLocaleDateString("en-PH", { month: "long", year: "numeric" });
   const stat = (k, v) => make("div", {}, make("small", { textContent: k }), make("b", {}, v));
@@ -44,14 +43,6 @@ async function load() {
   const noCost = new Set(batches.filter(b => b.pending).map(b => b.id));
   const estimated = items.some(i => i.batches.some(b => noCost.has(b.batchId)));
   el("note").textContent = `${estimated ? "⚠️ Some items sold have no confirmed cost yet, so the profit is only an estimate. Review them in Inventory. " : ""}Profit = net sales − cost. Rent, salaries, and stock losses are not included.${voided ? ` ${voided} voided sale(s) not counted.` : ""}`;
-
-  // Bilang ng cash sa pagsasara
-  expectedSales = t.net;
-  if (isDay) {
-    f.start.value = saved ? saved.value.start : ""; f.counted.value = saved ? saved.value.counted : "";
-    el("cashError").textContent = ""; el("cashSaved").textContent = saved ? "Saved " + new Date(saved.value.savedAt).toLocaleString("en-PH") + (saved.value.by ? " by " + roleName(saved.value.by) : "") : "";
-    showCash();
-  }
 
   // Benta kada araw (monthly)
   if (!isDay) {
@@ -87,26 +78,6 @@ async function load() {
   const alert = (label, k) => make("a", { href: "./inventory.html#" + k }, String(inventory.filter(p => p[k]).length), make("small", { textContent: label }));
   el("alerts").replaceChildren(alert("Low stock", "low"), alert("Expiring soon", "near"), alert("Expired", "expired"));
 }
-
-const money = v => { const s = v.replace(/[,₱\s]/g, ""); return s === "" ? null : Number(s); };
-function showCash() {
-  const start = money(f.start.value) ?? 0, counted = money(f.counted.value), expected = round2((Number.isFinite(start) ? start : 0) + expectedSales);
-  el("expected").textContent = signed(expected);
-  const d = counted === null || !Number.isFinite(counted) ? null : round2(counted - expected);
-  el("diffLabel").textContent = d === null ? "Difference" : d < 0 ? "Short" : d > 0 ? "Over" : "Balanced";
-  el("diff").textContent = d === null ? "—" : peso(Math.abs(d)); el("diff").className = d < 0 ? "minus" : "";
-}
-el("cashForm").oninput = () => { el("cashSaved").textContent = "Not saved yet"; el("cashError").textContent = ""; showCash(); };
-el("cashForm").onsubmit = async e => {
-  e.preventDefault();
-  const start = money(f.start.value) ?? 0, counted = money(f.counted.value);
-  if (counted === null || ![start, counted].every(n => Number.isFinite(n) && n >= 0)) { el("cashError").textContent = "Enter the cash counted."; return; }
-  try {
-    const savedAt = new Date().toISOString();
-    await db.settings.put({ key: "cash-" + el("day").value, value: { start, counted, savedAt, by: "manager" } });
-    el("cashSaved").textContent = "✅ Saved " + new Date(savedAt).toLocaleString("en-PH");
-  } catch (err) { el("cashError").textContent = err.message; }
-};
 
 const run = () => load().catch(e => { el("title").textContent = "❌ Could not load the report: " + e.message; });
 function setMode(m) { mode = m; for (const b of el("mode").querySelectorAll("[data-m]")) b.setAttribute("aria-pressed", b.dataset.m === m); run(); }

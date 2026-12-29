@@ -25,6 +25,7 @@ const slipNo = id => String(id).padStart(6, "0");
 function slipNodes(s, lines) {
   const row = (a, b, big) => make("div", { className: "line" + (big ? " big" : "") }, make("span", { textContent: a }), make("span", { textContent: b }));
   return [
+    make("img", { src: "./logo.png", alt: "Mar N Tess Pharmacy", className: "sliplogo" }),
     make("h2", { className: "center", textContent: "Sales slip" }),
     make("p", { className: "center", textContent: `No. ${slipNo(s.id)} · ${new Date(s.date).toLocaleString("en-PH")}` }), make("hr"),
     ...lines.map(l => make("div", {}, row(l.name, peso(l.total)), make("small", { textContent: `${l.qty} × ${peso(l.price)} / ${UNIT_NAMES[l.unit].toLowerCase()}` }))), make("hr"),
