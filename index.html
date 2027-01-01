@@ -31,6 +31,7 @@
   <script src="./dexie.min.js"></script><script src="./db.js"></script><script src="./app.js"></script><script src="./lock.js"></script>
   <script>
     el("lockNow").onclick = () => Lock.lock();
+    el("lockNow").textContent = isManager() ? "Lock / switch to staff" : "Lock / switch to manager";
     el("who").textContent = roleName(Lock.role());
     const staffNote = async () => { el("staffPinNote").textContent = await db.settings.get("staffPin") ? "✅ Staff PIN is set" : "⚠️ No staff PIN yet. Tap “Set staff PIN” so the staff can log in."; };
     staffNote();

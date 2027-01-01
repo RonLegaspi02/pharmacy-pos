@@ -88,7 +88,7 @@ const Lock = (() => {
     screen("Manager PIN needed", why, 4, async p => { await check(p, "pin"); hide(); settle(true); }, [["Cancel", () => { hide(); settle(false); }]]);
   });
   function askPin() {
-    screen("Enter PIN", "The app is locked.", 4, async p => { open(await check(p, "pin", true)); }, [["Forgot manager PIN?", askRecovery]]);
+    screen("Enter PIN", "Enter the manager PIN or the staff PIN.", 4, async p => { open(await check(p, "pin", true)); }, [["Forgot manager PIN?", askRecovery]]);
   }
   function askRecovery() {
     screen("Recovery code", "Enter the 8-digit code you wrote down when the manager PIN was made.", 8, async c => { await check(c, "recovery"); create(false); }, [["Back", askPin]]);
