@@ -106,3 +106,14 @@ textarea { resize: vertical; }
 .nowrap { white-space: nowrap; }
 .profile th { width: 150px; font-size: 15px; } .profile td a { color: #0a7f49; font-weight: 600; }
 .line > h3 { margin: 22px 0 8px; }
+/* Purchase orders */
+dialog.lg { width: min(960px, calc(100vw - 24px)); }
+.narrow { width: auto; flex: 0 1 230px; }
+.tag.info { background: #dbe8fb; color: #1d4a8f; } .tag.good { background: #0a7f49; color: #fff; }
+.poItems td { vertical-align: middle; } .poItems select { min-width: 150px; } .poItems .qty, .poItems .got { width: 90px; } .poItems .exp { min-width: 150px; } .poItems .sell { width: 110px; }
+tfoot th { color: inherit; font-size: 17px; border-top: 2px solid #c3dccb; }
+.notice { background: #fff8e6; border-color: #f0d9a0; margin: 0 0 14px; } .notice p { margin: 6px 0 10px; }
+.printonly { display: none; }
+@media print { .printonly { display: block; } .noprint { display: none !important; } }
+a.button { display: inline-flex; align-items: center; min-height: 40px; padding: 4px 14px; border-radius: 10px; border: 1px solid #8fb8a0; background: #fff; color: #17301f; font-weight: 600; text-decoration: none; }
+#receiveDlg th.num, #receiveDlg td.num { padding-right: 18px; }

@@ -16,6 +16,12 @@ db.version(2).stores({ returns: "++id, saleId, date" });
 db.version(3).stores({ suppliers: "++id, name", supplierPrices: "++id, supplierId, productId" })
   .upgrade(tx => linkSupplierNames(n => tx.table(n)));
 
+// Purchase orders: nasa loob ng bawat PO ang items at ang mga delivery nito
+db.version(4).stores({ purchaseOrders: "++id, supplierId, status" });
+const poNo = id => "PO-" + String(id).padStart(5, "0");
+const PO_STATUS = { ordered: ["info", "Ordered"], partial: ["warn", "Partially received"], received: ["good", "Received"], cancelled: ["bad", "Cancelled"] };
+const poOpen = po => po.status === "ordered" || po.status === "partial";
+
 // Ginagawang supplier ang mga pangalang na-type dati sa "Add stock", at ikinakabit sa stock.
 async function linkSupplierNames(table) {
   const ids = new Map();

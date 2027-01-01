@@ -1,4 +1,4 @@
-let suppliers = [], products = [], prices = [], deliveries = [], current = null, currentPrice = null;
+let suppliers = [], products = [], prices = [], deliveries = [], orders = [], current = null, currentPrice = null;
 const num = v => { const s = String(v).replace(/,/g, "").trim(); return s === "" ? null : Number(s); };
 const isMoney = n => Number.isFinite(n) && n >= 0;
 const NAME_OK = /^\p{L}[\p{L} .'-]*$/u, EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -24,7 +24,8 @@ function open(dlg) { const m = dlg.querySelector(".error"); if (m) m.textContent
 
 async function refresh() {
   let batches;
-  [suppliers, products, prices, batches] = await Promise.all([db.suppliers.toArray(), db.products.toArray(), db.supplierPrices.toArray(), db.batches.toArray()]);
+  [suppliers, products, prices, batches, orders] = await Promise.all([db.suppliers.toArray(), db.products.toArray(), db.supplierPrices.toArray(), db.batches.toArray(), db.purchaseOrders.toArray()]);
+  orders.sort((a, b) => b.id - a.id);
   suppliers = suppliers.filter(s => !s.archived).sort(byName);
   deliveries = batches.filter(b => b.supplierId).sort((a, b) => (b.added || "").localeCompare(a.added || ""));
   render();
@@ -91,7 +92,7 @@ function showDetail(id) {
 
   const list = prices.filter(x => x.supplierId === id).map(x => ({ ...x, p: productById(x.productId) })).filter(x => x.p)
     .sort((a, b) => productName(a.p).localeCompare(productName(b.p)));
-  const recent = deliveries.filter(b => b.supplierId === id).slice(0, 10);
+  const recent = deliveries.filter(b => b.supplierId === id).slice(0, 10), pos = orders.filter(o => o.supplierId === id).slice(0, 10);
 
   box.replaceChildren(...[
     make("h2", { textContent: s.name }),
@@ -112,6 +113,15 @@ function showDetail(id) {
       make("td", { className: "num", textContent: x.p.perBox ? peso(supplierCost(x, x.p, "box")) : "—" }),
       make("td", { className: "num" }, btn("Edit", "", go(() => openPrice(s, x)))))))
       : make("p", { className: "muted", textContent: "No prices yet." }),
+
+    make("div", { className: "line" }, make("h3", { textContent: "Recent purchase orders" }), make("a", { className: "button", href: "./purchase-orders.html#new=" + id, textContent: "+ New purchase order" })),
+    pos.length ? table(["PO number", "Order date", "Total ", "Status", ""], pos.map(o => make("tr", {},
+      make("td", { className: "nowrap", textContent: poNo(o.id) }),
+      make("td", { className: "nowrap", textContent: dateOnly(o.date + "T00:00") }),
+      make("td", { className: "num", textContent: peso(o.total) }),
+      make("td", {}, make("span", { className: "tag " + PO_STATUS[o.status][0], textContent: PO_STATUS[o.status][1] })),
+      make("td", { className: "num" }, make("a", { className: "button", href: "./purchase-orders.html#po=" + o.id, textContent: "View" })))))
+      : make("p", { className: "muted", textContent: "No purchase orders for this supplier yet." }),
 
     make("h3", { textContent: "Recent deliveries" }),
     recent.length ? table(["Date", "Medicine", "Pieces received ","Cost / piece ", "Total "], recent.map(b => {
@@ -179,12 +189,14 @@ el("priceRemove").onclick = async () => {
 };
 
 // ---------- Delete ----------
-// Walang stock na galing dito: tuluyang buburahin. Mayroon: itatago lang para manatili ang pangalan sa mga stock na iyon.
+// May bukas na PO: bawal. Walang stock o PO na galing dito: tuluyang buburahin. Mayroon: itatago lang para manatili ang pangalan.
 function askDelete(s) {
   current = s;
-  const used = deliveries.filter(b => b.supplierId === s.id).length;
+  const open_ = orders.filter(o => o.supplierId === s.id && poOpen(o)).length;
+  if (open_) return alert(`${s.name} has ${open_} open purchase order(s). Receive, close, or cancel them first, then delete the supplier.`);
+  const used = deliveries.filter(b => b.supplierId === s.id).length + orders.filter(o => o.supplierId === s.id).length;
   el("deleteInfo").textContent = used
-    ? `${s.name} can no longer be chosen when adding stock, and its price list will be removed. Its name stays on the ${used} stock record(s) already received.`
+    ? `${s.name} can no longer be chosen for stock or purchase orders, and its price list will be removed. Its name stays on its past stock records and purchase orders.`
     : `${s.name} and its price list will be removed. This cannot be undone.`;
   open(el("deleteDlg"));
 }
@@ -193,8 +205,10 @@ el("deleteYes").onclick = async () => {
   if (btn.disabled) return;
   btn.disabled = true;
   try {
-    await db.transaction("rw", db.suppliers, db.supplierPrices, db.batches, async () => {
-      const used = await db.batches.filter(b => b.supplierId === s.id).count();
+    await db.transaction("rw", db.suppliers, db.supplierPrices, db.batches, db.purchaseOrders, async () => {
+      const pos = await db.purchaseOrders.where("supplierId").equals(s.id).toArray();
+      if (pos.some(poOpen)) throw new Error("This supplier has open purchase orders. Receive, close, or cancel them first.");
+      const used = pos.length + await db.batches.filter(b => b.supplierId === s.id).count();
       await db.supplierPrices.where("supplierId").equals(s.id).delete();
       if (used) await db.suppliers.update(s.id, { archived: true }); else await db.suppliers.delete(s.id);
     });

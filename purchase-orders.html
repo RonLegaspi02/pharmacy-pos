@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en" class="locked">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Purchase orders - Mar N Tess Pharmacy</title>
+  <meta name="theme-color" content="#ffffff">
+  <link rel="manifest" href="./manifest.json"><link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header><a href="./index.html">‹ Home</a><h1>Purchase orders</h1><span id="net"></span></header>
+  <main>
+    <div class="row"><input id="search" type="search" placeholder="Search PO number or supplier" aria-label="Search purchase orders">
+      <select id="supplierFilter" aria-label="Supplier" class="narrow"></select>
+      <button class="main" id="add" data-manager>+ New purchase order</button></div>
+    <div class="row" id="tabs" style="margin-top:12px"></div>
+    <div id="list"></div>
+  </main>
+
+  <dialog id="poDlg" class="lg"><form id="poForm" novalidate>
+    <h2 id="poTitle"></h2>
+    <div class="grid">
+      <label>Supplier *<select name="supplier"></select></label>
+      <label>Order date *<input name="date" type="date"></label>
+      <label>Deliver by<input name="deliverBy" type="date"></label>
+    </div>
+    <p class="muted" id="supplierInfo"></p>
+    <h3>Items</h3>
+    <p class="muted" id="itemsNote"></p>
+    <div class="scroll"><table class="poItems">
+      <thead><tr><th>Medicine</th><th>Unit</th><th>Quantity</th><th class="num">Cost</th><th class="num">Subtotal</th><th></th></tr></thead>
+      <tbody id="lines"></tbody>
+      <tfoot><tr><th colspan="4">Total</th><th class="num" id="poTotal"></th><th></th></tr></tfoot>
+    </table></div>
+    <button type="button" id="addLine" style="margin-top:10px">+ Add item</button>
+    <p class="error"></p>
+    <div class="row actions"><button type="button" data-close>Cancel</button><button class="main" id="poSave"></button></div>
+  </form></dialog>
+
+  <dialog id="detailDlg" class="lg"><div id="detail"></div></dialog>
+
+  <dialog id="receiveDlg" class="lg"><form id="receiveForm" novalidate>
+    <h2>Receive delivery</h2><p class="muted" id="receiveInfo"></p>
+    <div class="scroll"><table class="poItems">
+      <thead><tr><th>Medicine</th><th class="num">Still to receive</th><th>Pieces received</th><th>Expiry *</th><th id="priceHead">Selling price / piece *</th></tr></thead>
+      <tbody id="receiveLines"></tbody>
+    </table></div>
+    <p class="muted">Enter 0 for items that did not come. They stay on the order until they arrive.</p>
+    <label class="full">Remarks<input name="remarks" maxlength="500" autocomplete="off" placeholder="Optional, for example: 1 box damaged, returned to the supplier"></label>
+    <p class="error"></p>
+    <div class="row actions"><button type="button" data-close>Cancel</button><button class="main">Add to stock</button></div>
+  </form></dialog>
+
+  <dialog id="closeDlg"><form id="closeForm" novalidate>
+    <h2>Close with items received?</h2>
+    <p id="closeInfo"></p>
+    <label>Note (optional)<input name="note" maxlength="255" autocomplete="off" placeholder="For example: supplier is out of stock"></label>
+    <p class="error"></p>
+    <div class="row actions"><button type="button" data-close>Back</button><button class="main">Close order</button></div>
+  </form></dialog>
+  <script src="./dexie.min.js"></script><script src="./db.js"></script><script src="./app.js"></script><script src="./lock.js"></script><script src="./purchase-orders.js"></script>
+</body>
+</html>

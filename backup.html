@@ -48,7 +48,7 @@
         const b = JSON.parse(await f.text());
         if (b.app !== "PharmacyPOS" || b.version !== 1 || !b.data) throw 0;
         b.data.returns ??= []; // wala pa nito ang mga lumang backup
-        b.oldSuppliers = !b.data.suppliers; b.data.suppliers ??= []; b.data.supplierPrices ??= [];
+        b.oldSuppliers = !b.data.suppliers; b.data.suppliers ??= []; b.data.supplierPrices ??= []; b.data.purchaseOrders ??= [];
         if (!names.every(n => Array.isArray(b.data[n]))) throw 0;
         pending = b;
         el("info").textContent = `Backup from ${new Date(b.created).toLocaleString("en-PH")}: ${b.data.products.length} products, ${b.data.sales.length} sales. The current data will be erased.`;
