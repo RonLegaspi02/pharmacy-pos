@@ -12,6 +12,23 @@ db.version(1).stores({
 // Mga void at return ng benta
 db.version(2).stores({ returns: "++id, saleId, date" });
 
+// Mga supplier at ang presyo nila (puhunan natin) bawat gamot
+db.version(3).stores({ suppliers: "++id, name", supplierPrices: "++id, supplierId, productId" })
+  .upgrade(tx => linkSupplierNames(n => tx.table(n)));
+
+// Ginagawang supplier ang mga pangalang na-type dati sa "Add stock", at ikinakabit sa stock.
+async function linkSupplierNames(table) {
+  const ids = new Map();
+  for (const s of await table("suppliers").toArray()) ids.set(s.name.toLowerCase(), s.id);
+  for (const b of await table("batches").toArray()) {
+    const name = (b.supplier || "").trim();
+    if (!name || b.supplierId) continue;
+    const key = name.toLowerCase();
+    if (!ids.has(key)) ids.set(key, await table("suppliers").add({ name, contact: "", phone: "", email: "", address: "", added: new Date().toISOString() }));
+    await table("batches").update(b.id, { supplierId: ids.get(key) });
+  }
+}
+
 const NEAR_EXPIRY_DAYS = 90;
 const pad = n => String(n).padStart(2, "0");
 const dateText = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -25,6 +42,12 @@ const productName = p => [p.generic, p.strength, p.form].filter(Boolean).join(" 
 const unitPrice = (p, unit) =>
   unit === "box" ? (p.priceBox || round2(p.price * p.perBox)) :
   unit === "banig" ? (p.priceBanig || round2(p.price * p.perBanig)) : p.price;
+
+// Puhunan sa isang unit ayon sa price list ng supplier. Kung walang presyo sa banig o box: piraso × dami.
+const supplierCost = (sp, p, unit) =>
+  unit === "box" ? (sp.priceBox || round2(sp.price * p.perBox)) :
+  unit === "banig" ? (sp.priceBanig || round2(sp.price * p.perBanig)) : sp.price;
+const byName = (a, b) => a.name.localeCompare(b.name);
 
 async function loadInventory() {
   const [products, batches] = await Promise.all([db.products.toArray(), db.batches.toArray()]);

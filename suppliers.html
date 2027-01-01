@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en" class="locked" data-only="manager">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Suppliers - Mar N Tess Pharmacy</title>
+  <meta name="theme-color" content="#ffffff">
+  <link rel="manifest" href="./manifest.json"><link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header><a href="./index.html">‹ Home</a><h1>Suppliers</h1><span id="net"></span></header>
+  <main>
+    <div class="row"><input id="search" type="search" placeholder="Search name, contact, phone, or email" aria-label="Search supplier">
+      <button class="main" id="add">+ New supplier</button></div>
+    <p class="muted">Tap a supplier to see its contact details, price list, and deliveries. The prices you set here fill in the cost when you add stock from that supplier.</p>
+    <div id="list"></div>
+  </main>
+
+  <dialog id="supplierDlg"><form id="supplierForm" novalidate>
+    <h2 id="supplierTitle"></h2>
+    <div class="grid">
+      <label>Company name *<input name="name" maxlength="100" autocomplete="off"></label>
+      <label>Contact person<input name="contact" maxlength="50" autocomplete="off"></label>
+      <label>Phone<input name="phone" type="tel" maxlength="30" autocomplete="off"></label>
+      <label>Email<input name="email" type="email" maxlength="100" autocomplete="off" autocapitalize="off"></label>
+    </div>
+    <label class="full">Address<textarea name="address" rows="2" maxlength="1000"></textarea></label>
+    <p class="error"></p>
+    <div class="row actions"><button type="button" data-close>Cancel</button><button class="main" id="supplierSave">Save</button></div>
+  </form></dialog>
+
+  <dialog id="detailDlg"><div id="detail"></div></dialog>
+
+  <dialog id="priceDlg"><form id="priceForm" novalidate>
+    <h2 id="priceTitle"></h2><p class="muted" id="priceSupplier"></p>
+    <div class="grid">
+      <label class="full">Medicine *<select name="product"></select></label>
+      <label>Cost per piece *<input name="price" inputmode="decimal"></label>
+      <label id="banigRow">Cost per blister pack<input name="priceBanig" inputmode="decimal" placeholder="Auto"></label>
+      <label id="boxRow">Cost per box<input name="priceBox" inputmode="decimal" placeholder="Auto"></label>
+    </div>
+    <p class="muted">If the blister pack or box cost is blank: cost per piece × number of pieces.</p>
+    <p class="error"></p>
+    <div class="row actions"><button type="button" class="danger" id="priceRemove" style="margin-right:auto">Remove</button><button type="button" data-close>Cancel</button><button class="main">Save</button></div>
+  </form></dialog>
+
+  <dialog id="deleteDlg"><h2>Delete supplier?</h2><p id="deleteInfo"></p><p class="error"></p>
+    <div class="row actions"><button type="button" data-close>Cancel</button><button class="danger" id="deleteYes">Yes, delete</button></div></dialog>
+  <script src="./dexie.min.js"></script><script src="./db.js"></script><script src="./app.js"></script><script src="./lock.js"></script><script src="./suppliers.js"></script>
+</body>
+</html>

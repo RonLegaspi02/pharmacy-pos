@@ -16,8 +16,8 @@ button.danger { color: #b90310; border-color: #e0a29c; }
 button[aria-pressed=true] { background: #17301f; color: #fff; }
 .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .row > input { flex: 1; min-width: 180px; }
-input, select { font: inherit; width: 100%; min-height: 46px; padding: 8px 12px; border: 1px solid #8fb8a0; border-radius: 10px; background: #fff; color: inherit; }
-label { display: block; font-size: 15px; font-weight: 600; } label input, label select { margin-top: 5px; font-size: 17px; font-weight: 400; }
+input, select, textarea { font: inherit; width: 100%; min-height: 46px; padding: 8px 12px; border: 1px solid #8fb8a0; border-radius: 10px; background: #fff; color: inherit; }
+label { display: block; font-size: 15px; font-weight: 600; } label input, label select, label textarea { margin-top: 5px; font-size: 17px; font-weight: 400; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; align-items: end; }
 .item { width: 100%; text-align: left; font-weight: 400; display: flex; justify-content: space-between; gap: 14px; padding: 14px 16px; margin-top: 10px; border-color: #c3dccb; }
 .item > span:last-child { text-align: right; white-space: nowrap; }
@@ -100,3 +100,9 @@ h2 { color: #0a7f49; } .totals .big, .lockbox .code { color: #b90310; }
 .sliplogo { display: block; width: 220px; height: auto; margin: 0 auto 10px; } #receipt h2 { color: inherit; font-size: 17px; margin-bottom: 0; }
 @media (max-width: 480px) { header { padding-left: 14px; padding-right: 14px; } header h1 img { height: 44px; } }
 @media print { body::before { display: none; } }
+/* Suppliers */
+textarea { resize: vertical; }
+.full { grid-column: 1 / -1; } label.full { margin-top: 14px; } .grid label.full { margin-top: 0; }
+.nowrap { white-space: nowrap; }
+.profile th { width: 150px; font-size: 15px; } .profile td a { color: #0a7f49; font-weight: 600; }
+.line > h3 { margin: 22px 0 8px; }

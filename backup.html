@@ -48,6 +48,7 @@
         const b = JSON.parse(await f.text());
         if (b.app !== "PharmacyPOS" || b.version !== 1 || !b.data) throw 0;
         b.data.returns ??= []; // wala pa nito ang mga lumang backup
+        b.oldSuppliers = !b.data.suppliers; b.data.suppliers ??= []; b.data.supplierPrices ??= [];
         if (!names.every(n => Array.isArray(b.data[n]))) throw 0;
         pending = b;
         el("info").textContent = `Backup from ${new Date(b.created).toLocaleString("en-PH")}: ${b.data.products.length} products, ${b.data.sales.length} sales. The current data will be erased.`;
@@ -61,6 +62,7 @@
         await db.transaction("rw", db.tables, async () => {
           const pins = (await db.settings.bulkGet(["pin", "staffPin"])).filter(Boolean); // mananatili ang PIN ng iPad na ito
           for (const n of names) { await db.table(n).clear(); await db.table(n).bulkAdd(pending.data[n]); } await db.settings.put({ key: "lastBackup", value: pending.created });
+          if (pending.oldSuppliers) await linkSupplierNames(n => db.table(n)); // lumang backup: gawing supplier ang mga na-type na pangalan
           await db.settings.bulkPut(pins); });
         say("✅ Data restored.");
       } catch (e) { say("❌ Restore failed, nothing was changed: " + e.message); }
