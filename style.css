@@ -147,3 +147,5 @@ html[data-role=staff] .menu a.forStaff, html[data-role=manager] .menu a.forManag
 input[type=date], input[type=month] { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; }
 .grid > label { min-width: 0; }
 @media (max-width: 480px) { header { gap: 8px; } header h1 img { height: 40px; } #net { padding: 5px 10px; font-size: 14px; } }
+#whoStaff { margin-left: auto; color: #b90310; }
+#whoStaff:empty { display: none; }

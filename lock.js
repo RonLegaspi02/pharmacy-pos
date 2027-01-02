@@ -129,10 +129,11 @@ const Lock = (() => {
     }, cancel);
   }
 
-  // Manager -> Staff: diretso (gagawa muna ng Staff PIN kung wala pa). Staff -> Manager: kailangan ang Manager PIN.
+  // Manager -> Staff lang (gagawa muna ng Staff PIN kung wala pa). Ang staff ay walang daan papuntang Manager:
+  // ang manager ay magla-login sa lock screen gamit ang sarili niyang PIN.
   async function switchUser() {
-    if (pageRole === "manager") return await getStaff() ? open("staff") : setStaff(() => open("staff"));
-    if (await approve("Enter the manager PIN to switch to Manager.")) open("manager");
+    if (pageRole !== "manager") return;
+    return await getStaff() ? open("staff") : setStaff(() => open("staff"));
   }
 
   async function lock() {

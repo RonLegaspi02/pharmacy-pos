@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-  <header><h1><img src="./logo.png" alt="Mar N Tess Pharmacy" width="960" height="252"></h1><button id="who"></button><span id="net"></span></header>
+  <header><h1><img src="./logo.png" alt="Mar N Tess Pharmacy" width="960" height="252"></h1><button id="who" data-manager></button><b id="whoStaff"></b><span id="net"></span></header>
   <main>
     <nav class="menu">
       <a class="forStaff" href="./pos.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>POS</a>
@@ -26,15 +26,15 @@
     <section class="card"><h2>Stock today</h2><div id="summary">Loading...</div><p id="review" hidden><a href="./inventory.html#pending"></a></p></section>
     <section class="card"><h2>App status</h2>
       <p id="installed"></p><p id="ready">⏳ Preparing offline mode...</p><p id="lastBackup" data-manager></p><p id="staffPinNote" data-manager></p>
-      <div class="row"><button class="main" id="switchUser"></button><button id="lockNow">Lock</button><button id="changePin" data-manager>Change manager PIN</button><button id="staffPin" data-manager>Set staff PIN</button></div>
+      <div class="row"><button class="main" id="switchUser" data-manager>Switch to Staff</button><button id="lockNow">Lock</button><button id="changePin" data-manager>Change manager PIN</button><button id="staffPin" data-manager>Set staff PIN</button></div>
     </section>
   </main>
   <script src="./dexie.min.js"></script><script src="./db.js"></script><script src="./app.js"></script><script src="./lock.js"></script>
   <script>
     el("lockNow").onclick = () => Lock.lock();
-    el("switchUser").textContent = isManager() ? "Switch to Staff" : "Switch to Manager";
-    el("who").textContent = roleName(Lock.role()) + " ⇄";
-    el("who").setAttribute("aria-label", `${roleName(Lock.role())}. ${el("switchUser").textContent}`);
+    el("who").textContent = "Manager ⇄";
+    el("who").setAttribute("aria-label", "Manager. Switch to Staff");
+    el("whoStaff").textContent = isManager() ? "" : "Staff";
     el("who").onclick = el("switchUser").onclick = () => Lock.switchUser();
     const staffNote = async () => { el("staffPinNote").textContent = await db.settings.get("staffPin") ? "✅ Staff PIN is set" : "⚠️ No staff PIN yet. Tap “Set staff PIN” so the staff can log in."; };
     staffNote();
