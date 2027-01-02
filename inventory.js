@@ -45,10 +45,33 @@ function tags(p) {
   if (p.expired) t.push(["bad", `${p.expired} expired`]);
   return t.map(([c, s]) => make("span", { className: "tag " + c, textContent: s }));
 }
+// Sort: i-tap ang heading; i-tap ulit para baligtarin. Ang walang laman ay laging nasa dulo.
+const UNIT_MG = { mcg: .001, ug: .001, "µg": .001, mg: 1, g: 1000 };
+const strengthParts = s => [...String(s || "").toLowerCase().matchAll(/([\d.,]+)\s*(mcg|µg|ug|mg|g|ml|iu|%)?/g)].map(m => Number(m[1].replace(/,/g, "")) * (UNIT_MG[m[2]] || 1)).filter(Number.isFinite);
+const SORTS = { name: p => productName(p).toLowerCase(), strength: p => strengthParts(p.strength), category: p => (p.category || "").toLowerCase(), stock: p => p.stock, price: p => p.price || "" };
+const isBlank = v => v === "" || (Array.isArray(v) && !v.length);
+function compare(a, b) {
+  if (Array.isArray(a)) { for (let i = 0; i < Math.max(a.length, b.length); i++) { const d = (a[i] ?? -1) - (b[i] ?? -1); if (d) return d; } return 0; }
+  return typeof a === "number" ? a - b : a.localeCompare(b, "en", { numeric: true });
+}
+let [sortBy, sortDir] = (local.get("stockSort") || "name 1").split(" "); sortDir = Number(sortDir) === -1 ? -1 : 1; if (!SORTS[sortBy]) sortBy = "name";
+const sortItems = list => list.map(p => [SORTS[sortBy](p), SORTS.name(p), p]).sort(([a, an], [b, bn]) => isBlank(a) - isBlank(b) || (isBlank(a) ? 0 : compare(a, b) * sortDir) || compare(an, bn)).map(x => x[2]);
+function showSort() {
+  for (const b of el("sorts").querySelectorAll("button")) {
+    const on = b.dataset.s === sortBy; b.classList.toggle("on", on); b.dataset.dir = on ? (sortDir === 1 ? "up" : "down") : "";
+    b.setAttribute("aria-label", `Sort by ${b.textContent.toLowerCase()}${on ? (sortDir === 1 ? ", ascending" : ", descending") : ""}`);
+  }
+}
+el("sorts").onclick = e => {
+  const key = e.target.dataset.s; if (!key) return;
+  sortDir = key === sortBy ? -sortDir : 1; sortBy = key;
+  local.set("stockSort", sortBy + " " + sortDir); showSort(); render();
+};
+showSort();
 function render() {
   const words = el("search").value.toLowerCase().split(/\s+/).filter(Boolean);
-  const shown = items.filter(p => (filter === "all" || p[filter]) &&
-    words.every(w => [p.generic, p.brand, p.strength, p.form, p.category].join(" ").toLowerCase().includes(w)));
+  const shown = sortItems(items.filter(p => (filter === "all" || p[filter]) &&
+    words.every(w => [p.generic, p.brand, p.strength, p.form, p.category].join(" ").toLowerCase().includes(w))));
   el("list").replaceChildren(...shown.map(p => {
     const b = make("button", { className: "item" },
       make("span", {}, make("b", { textContent: productName(p) }), make("small", { textContent: p.category || "" }), ...tags(p)),

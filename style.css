@@ -269,3 +269,8 @@ dialog #receipt { padding-top: 20px; } #receipt h2 { border: 0 !important; }
   .stockRows .listHead, .stockRows .item { grid-template-columns: minmax(0, 1fr) 84px 92px; gap: 8px; } .stockRows .item > span + span { white-space: normal; }
 }
 @media print { html { background: #fff; } body { padding-left: 0; } .card { box-shadow: none; } dialog:not(.lock) { border: 0; box-shadow: none; padding: 0; } }
+/* Sort sa heading ng Inventory */
+#sorts { padding-top: 4px; padding-bottom: 4px; } #sorts span:first-child { display: flex; flex-wrap: wrap; gap: 0 14px; }
+#sorts button { min-height: 40px; margin: 0 -8px; padding: 6px 8px; border: 0; border-radius: 6px; background: none; box-shadow: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; white-space: nowrap; }
+#sorts button::after { content: "\2195"; display: inline-block; width: 1em; margin-left: 3px; text-align: center; opacity: .5; } #sorts button.on { color: #07613a; } #sorts button.on::after { opacity: 1; } #sorts button[data-dir=up]::after { content: "\2191"; } #sorts button[data-dir=down]::after { content: "\2193"; }
+@media (max-width: 600px) { #sorts { display: flex; flex-wrap: wrap; gap: 0 14px; } #sorts span, #sorts span:first-child { display: contents; } }
