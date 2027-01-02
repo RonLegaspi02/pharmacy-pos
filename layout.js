@@ -11,6 +11,7 @@ const ICONS = {
   settings: '<path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h8M16 18h4"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="14" cy="18" r="2"/>',
   lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
   user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
   menu: '<path d="M4 6h16M4 12h16M4 18h16"/>', x: '<path d="M18 6 6 18M6 6l12 12"/>'
 };
 const icon = n => { const t = document.createElement("template"); t.innerHTML = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`; return t.content.firstChild; };
@@ -26,8 +27,8 @@ const icon = n => { const t = document.createElement("template"); t.innerHTML = 
   const side = make("aside", { className: "sidebar", id: "sidebar" },
     make("a", { className: "brand", href: "./index.html" }, make("img", { src: "./icon-180.png", alt: "" }), make("span", {}, make("small", { textContent: "Mar N Tess" }), "Pharmacy")), close,
     make("nav", {}, ...pages.map(link), make("hr"), tool("openSettings", "settings", "Settings", () => openSettings()),
-      manager ? tool("switchUser", "user", "Switch to Staff", () => Lock.switchUser()) : null, tool("lockNow", "lock", "Lock", () => Lock.lock())),
-    make("p", { className: "whoRow" }, icon("user"), make("span", {}, make("b", { id: "who", textContent: roleName(Lock.role()) }), make("small", { textContent: "Logged in" }))));
+      manager ? tool("switchUser", "user", "Switch to Staff", () => Lock.switchUser()) : null),
+    make("p", { className: "whoRow" }, icon("user"), make("span", {}, make("b", { id: "who", textContent: roleName(Lock.role()) }), make("small", { textContent: "Logged in" })), tool("lockNow", "logout", "Log out", () => Lock.lock())));
   const shade = make("div", { className: "shade", hidden: true, onclick: () => toggle(false) });
   const burger = make("button", { type: "button", className: "burger", id: "menuBtn", onclick: () => toggle(true) }, icon("menu"));
   burger.setAttribute("aria-label", "Open menu"); burger.setAttribute("aria-controls", "sidebar"); burger.setAttribute("aria-expanded", "false");

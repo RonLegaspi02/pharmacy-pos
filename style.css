@@ -197,3 +197,7 @@ header { justify-content: flex-start; }
 /* Sync */
 .syncDlg { width: min(460px, calc(100vw - 24px)); } .syncDlg label { margin-top: 12px; }
 #net.wait { color: #d99100; } #net.bad { color: #b90310; }
+#lockNow { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; min-height: 40px; padding: 7px 11px; font-size: 14px; white-space: nowrap; color: #fff; background: rgb(255 255 255 / .1); border: 1px solid rgb(255 255 255 / .35); }
+#lockNow .icon { width: 18px; height: 18px; } #lockNow:hover, #lockNow:active { background: rgb(255 255 255 / .2) !important; border-color: #fff; }
+.whoRow { gap: 10px; padding: 12px 12px 12px 18px; }
+@media (max-height: 820px) { .sidebar nav a, .sidebar nav button { min-height: 40px; padding-top: 7px; padding-bottom: 7px; } .sidebar hr { margin: 5px 0; } .brand { padding: 12px 18px; } }
