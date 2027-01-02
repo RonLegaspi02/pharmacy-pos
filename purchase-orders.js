@@ -167,7 +167,7 @@ onSubmit(el("poForm"), async () => {
 function showDetail(id) {
   const po = current = orders.find(o => o.id === id), box = el("detail");
   if (!po) return el("detailDlg").close();
-  const s = supplierById(po.supplierId) || {}, manager = isManager();
+  const s = supplierById(po.supplierId) || {};
   const btn = (text, cls, fn) => make("button", { type: "button", className: cls, textContent: text, onclick: fn });
   const go = fn => () => { el("detailDlg").close(); fn(); };
   const info = (label, value) => make("tr", {}, make("th", { textContent: label }), make("td", {}, value || make("span", { className: "muted", textContent: "Not set" })));
@@ -177,7 +177,7 @@ function showDetail(id) {
   box.replaceChildren(...[
     make("img", { src: "./logo.png", alt: "Mar N Tess Pharmacy", className: "sliplogo printonly" }),
     make("h2", { textContent: "Purchase order " + poNo(po.id) }),
-    po.status === "partial" && manager ? make("div", { className: "card notice noprint" },
+    po.status === "partial" ? make("div", { className: "card notice noprint" },
       make("b", { textContent: "Some items have not arrived." }),
       make("p", { className: "muted", textContent: "Receive the rest when it comes. If it will not come, close the order with what was received." }),
       btn("Close with items received", "", go(() => openClose(po)))) : null,
@@ -216,7 +216,7 @@ function showDetail(id) {
         make("td", { className: "num", textContent: d.items.reduce((n, i) => n + i.pieces, 0) })))))) : null,
 
     make("div", { className: "row actions" },
-      manager && editable(po) ? btn("Cancel order", "danger", cancelPO) : null, make("span", { style: "flex:1" }),
+      editable(po) ? btn("Cancel order", "danger", cancelPO) : null, make("span", { style: "flex:1" }),
       btn("Print", "", () => print()),
       editable(po) ? btn("Edit", "", go(() => openPO(po))) : null,
       btn("Close", "", () => el("detailDlg").close()),
