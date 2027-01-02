@@ -3,7 +3,7 @@ let sale = null, lines = [], isVoid = false;
 const REASONS = { void: ["Wrong item", "Wrong quantity", "Customer cancelled", "Other"], return: ["Wrong item", "Damaged", "Customer returned", "Other"] };
 document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => b.closest("dialog").close());
 const timeText = d => new Date(d).toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit" });
-const unitText = (qty, unit) => `${qty} ${UNIT_NAMES[unit].toLowerCase()}`;
+const unitText = (qty, unit, item) => `${qty} ${unitLower(item, unit)}`;
 const left = l => l.qty - (l.returned || 0);
 const sum = (a, f) => round2(a.reduce((n, x) => n + f(x), 0));
 
@@ -29,7 +29,7 @@ async function load() {
   el("list").replaceChildren(...sales.map(s => {
     const its = all.filter(i => i.saleId === s.id), dead = s.status === "voided";
     const b = make("button", { className: "item", onclick: () => openSale(s.id) },
-      make("span", {}, make("b", { textContent: `No. ${slipNo(s)} · ${timeText(s.date)}${s.by ? " · " + roleName(s.by) : ""}` }), make("small", { textContent: its.map(i => `${i.name} (${unitText(i.qty, i.unit)})`).join(", ") }),
+      make("span", {}, make("b", { textContent: `No. ${slipNo(s)} · ${timeText(s.date)}${s.by ? " · " + roleName(s.by) : ""}` }), make("small", { textContent: its.map(i => `${i.name} (${unitText(i.qty, i.unit, i)})`).join(", ") }),
         s.discountType ? make("span", { className: "tag", textContent: s.discountType }) : null,
         dead ? make("span", { className: "tag bad", textContent: "Voided" }) : null,
         !dead && its.some(i => i.returned) ? make("span", { className: "tag warn", textContent: its.every(i => !left(i)) ? "Returned" : "Partly returned" }) : null),
@@ -39,7 +39,7 @@ async function load() {
   if (!sales.length) el("list").append(make("p", { className: "card", textContent: "No sales on this day." }));
   el("returns").replaceChildren(...(back.length ? [make("h3", { textContent: "Returns made on this day" }), ...back.map(r =>
     make("button", { className: "item", onclick: () => openSale(r.saleId) }, make("span", {}, make("b", { textContent: `From No. ${slipNo({ id: r.saleId, no: r.saleNo })} · ${timeText(r.date)}` }),
-      make("small", { textContent: r.items.map(i => `${i.name} (${unitText(i.qty, i.unit)})`).join(", ") + " · " + r.reason })), make("b", { textContent: "−" + peso(r.refund) })))] : []));
+      make("small", { textContent: r.items.map(i => `${i.name} (${unitText(i.qty, i.unit, i)})`).join(", ") + " · " + r.reason })), make("b", { textContent: "−" + peso(r.refund) })))] : []));
 }
 
 async function openSale(id) {
@@ -50,7 +50,7 @@ async function openSale(id) {
   el("receipt").replaceChildren(...slipNodes(sale, lines));
   if (sale.status === "voided") el("receipt").prepend(make("h2", { className: "center error", textContent: "VOIDED" }));
   el("history").replaceChildren(...past.map(r => make("span", { style: "display:block", textContent:
-    `${r.type === "void" ? "Voided" : "Returned " + r.items.map(i => `${i.name} (${unitText(i.qty, i.unit)})`).join(", ")} on ${new Date(r.date).toLocaleString("en-PH")} · ${r.reason} · ${peso(r.refund)} given back${r.restocked ? "" : " · not put back in stock"}${r.by ? ` · by ${roleName(r.by)}${r.by === "staff" ? ", approved by Manager" : ""}` : ""}` })));
+    `${r.type === "void" ? "Voided" : "Returned " + r.items.map(i => `${i.name} (${unitText(i.qty, i.unit, i)})`).join(", ")} on ${new Date(r.date).toLocaleString("en-PH")} · ${r.reason} · ${peso(r.refund)} given back${r.restocked ? "" : " · not put back in stock"}${r.by ? ` · by ${roleName(r.by)}${r.by === "staff" ? ", approved by Manager" : ""}` : ""}` })));
   const active = sale.status !== "voided";
   el("void").hidden = !(active && !past.length && sale.day === today()); // void: ngayong araw lang; kung luma na, return
   el("return").hidden = !(active && lines.some(left));
@@ -78,7 +78,7 @@ function openUndo(asVoid) {
   el("undoLines").replaceChildren(...(asVoid ? [] : lines.filter(left).map(l => {
     const pick = make("select", { onchange: showRefund, style: "width:90px" }, ...Array.from({ length: left(l) + 1 }, (_, n) => make("option", { value: n, textContent: n })));
     pick.dataset.id = l.id; pick.setAttribute("aria-label", `Quantity of ${l.name} to return`);
-    return make("div", { className: "batch" }, make("span", {}, make("b", { textContent: l.name }), make("br"), make("small", { textContent: `${unitText(left(l), l.unit)} can be returned` })), pick);
+    return make("div", { className: "batch" }, make("span", {}, make("b", { textContent: l.name }), make("br"), make("small", { textContent: `${unitText(left(l), l.unit, l)} can be returned` })), pick);
   })));
   el("reason").replaceChildren(...REASONS[asVoid ? "void" : "return"].map(r => make("option", { textContent: r })));
   el("restock").checked = true; el("restockRow").hidden = asVoid;
@@ -116,7 +116,7 @@ async function saveUndo() {
       }
       if (restocked) await db.products.update(l.productId, { archived: false });
       await db.saleItems.update(l.id, { returned: (l.returned || 0) + qty, batches: l.batches });
-      items.push({ saleItemId: l.id, productId: l.productId, name: l.name, unit: l.unit, qty, pieces: pcs, amount: round2(l.price * qty), cost, batches: from });
+      items.push({ saleItemId: l.id, productId: l.productId, name: l.name, unit: l.unit, soldBy: l.soldBy || "piece", qty, pieces: pcs, amount: round2(l.price * qty), cost, batches: from });
     }
     await db.sales.update(id, { refunded: round2((s.refunded || 0) + refund), ...(isVoid ? { status: "voided" } : {}) });
     await db.returns.add({ saleId: id, ...(s.no ? { saleNo: s.no } : {}), date: new Date().toISOString(), type: isVoid ? "void" : "return", reason: el("reason").value, restocked, refund, items, by: Lock.role() });

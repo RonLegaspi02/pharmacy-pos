@@ -41,7 +41,7 @@ function renderProducts() {
 function setQty(l, qty) {
   const p = find(l.productId), size = pieces(p, l.unit), max = Math.floor((p.stock - inCart(p.id, l)) / size);
   if (!Number.isInteger(qty) || qty < 1) qty = 1;
-  if (qty > max) { say(`Only ${p.stock} pieces of ${productName(p)} in stock.`); qty = max; } else say("");
+  if (qty > max) { say(`Only ${countText(p, p.stock)} of ${productName(p)} in stock.`); qty = max; } else say("");
   l.qty = qty;
   if (qty < 1) cart = cart.filter(x => x !== l);
   changed();
@@ -53,7 +53,7 @@ function add(p) {
 }
 function setUnit(l, unit) {
   const p = find(l.productId), size = pieces(p, unit);
-  if (p.stock - inCart(p.id, l) < size) { say(`Not enough stock for 1 ${UNIT_NAMES[unit].toLowerCase()} (${size} pieces).`); return changed(); }
+  if (p.stock - inCart(p.id, l) < size) { say(`Not enough stock for 1 ${unitLower(p, unit)} (${countText(p, size)}).`); return changed(); }
   const same = cart.find(x => x !== l && x.productId === l.productId && x.unit === unit);
   if (same) { cart = cart.filter(x => x !== l); return setQty(same, same.qty + 1); }
   l.unit = unit; l.qty = 1; say(""); changed();
@@ -67,13 +67,13 @@ function renderCart() {
   el("lines").replaceChildren(...cart.map(l => {
     const p = find(l.productId), name = productName(p);
     const btn = (t, label, fn) => { const b = make("button", { textContent: t, onclick: fn }); b.setAttribute("aria-label", `${label} ${name}`); return b; };
-    const unit = make("select", { onchange: e => setUnit(l, e.target.value) }, ...unitsOf(p).map(u => make("option", { value: u, textContent: UNIT_NAMES[u], selected: u === l.unit })));
+    const unit = make("select", { onchange: e => setUnit(l, e.target.value) }, ...unitsOf(p).map(u => make("option", { value: u, textContent: unitName(p, u), selected: u === l.unit })));
     unit.setAttribute("aria-label", `Unit for ${name}`);
     const qty = make("input", { value: l.qty, inputMode: "numeric", onchange: e => setQty(l, Number(e.target.value)) });
     qty.setAttribute("aria-label", `Quantity of ${name}`);
     return make("div", { className: "cartItem" },
       make("div", { className: "line" }, make("span", {}, make("b", { textContent: name }), make("br"),
-        make("small", { textContent: `${peso(unitPrice(p, l.unit))} / ${UNIT_NAMES[l.unit].toLowerCase()}` }), p.rx ? make("span", { className: "tag warn", style: "margin-left:8px", textContent: "Check prescription" }) : null), make("b", { textContent: peso(lineTotal(l)) })),
+        make("small", { textContent: `${peso(unitPrice(p, l.unit))} / ${unitLower(p, l.unit)}` }), p.rx ? make("span", { className: "tag warn", style: "margin-left:8px", textContent: "Check prescription" }) : null), make("b", { textContent: peso(lineTotal(l)) })),
       make("div", { className: "row" }, make("span", { className: "qtyBox" }, btn("−", "Remove one", () => l.qty > 1 ? setQty(l, l.qty - 1) : remove(l)), qty, btn("+", "Add one", () => setQty(l, l.qty + 1))), unit, btn("✕", "Remove", () => remove(l))));
   }));
   if (!cart.length) el("lines").append(make("p", { className: "muted", textContent: "Tap a medicine to add it." }));
@@ -116,7 +116,7 @@ async function saveSale() {
   if (cash < t.total) throw new Error("The cash received is not enough.");
   const sale = { date: new Date().toISOString(), day: today(), ...t, cash: round2(cash), change: round2(cash - t.total),
     discountType: discType, discountName: "", discountId: "", status: "completed", by: Lock.role() };
-  const lines = cart.map(l => { const p = find(l.productId); return { productId: p.id, name: productName(p), brand: p.brand || "", unit: l.unit, qty: l.qty, pieces: l.qty * pieces(p, l.unit), price: unitPrice(p, l.unit), total: lineTotal(l) }; });
+  const lines = cart.map(l => { const p = find(l.productId); return { productId: p.id, name: productName(p), brand: p.brand || "", unit: l.unit, soldBy: p.soldBy || "piece", qty: l.qty, pieces: l.qty * pieces(p, l.unit), price: unitPrice(p, l.unit), total: lineTotal(l) }; });
   await db.transaction("rw", db.sales, db.saleItems, db.batches, async () => {
     sale.id = await db.sales.add({ ...sale });
     sale.no = (await db.sales.get(sale.id)).no;

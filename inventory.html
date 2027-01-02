@@ -22,27 +22,34 @@
 
   <dialog id="productDlg"><form id="productForm" novalidate>
     <h2 id="productTitle"></h2>
-    <div class="grid">
-      <label>Generic name *<input name="generic" autocomplete="off"></label>
+    <label><span>Generic name <i class="req">*</i></span><input name="generic" autocomplete="off"></label>
+    <div class="two">
       <label>Brand name<input name="brand" autocomplete="off"></label>
-      <label>Strength<input name="strength" placeholder="500mg" autocomplete="off"></label>
-      <label>Form<input name="form" list="forms" placeholder="Tablet" autocomplete="off"></label>
+      <label>Strength<input name="strength" placeholder="30mg/5mg" autocomplete="off"></label>
+      <label><span>Form <i class="req">*</i></span><select name="form"></select></label>
       <label>Category<input name="category" list="cats" autocomplete="off"></label>
+      <label>Cost price (₱)<input name="cost" inputmode="decimal" autocomplete="off"></label>
+      <label>Selling price (₱)<input name="price" inputmode="decimal" autocomplete="off"></label>
+      <label><span>Sold by <i class="req">*</i></span><select name="soldBy"></select></label>
+      <label><span>Minimum stock <i class="req">*</i></span><input name="reorder" inputmode="numeric" autocomplete="off"></label>
+      <label>Markup (%)<input name="markup" inputmode="decimal" autocomplete="off"></label>
       <label>Type<select name="rx"><option value="">OTC</option><option value="1">Rx (prescription)</option></select></label>
-      <label>Pieces per blister pack<input name="perBanig" inputmode="numeric" placeholder="Leave blank if none"></label>
-      <label>Pieces per box<input name="perBox" inputmode="numeric" placeholder="Leave blank if none"></label>
-      <label>Reorder level (pieces)<input name="reorder" inputmode="numeric" placeholder="0"></label>
     </div>
-    <div id="priceFields"><h3>Price</h3><p class="muted" id="costNote"></p><div class="grid">
-      <label>Markup (%)<input name="markup" inputmode="decimal"></label>
-      <label>Price per piece<input name="price" inputmode="decimal"></label>
-      <label>Price per blister pack<input name="priceBanig" inputmode="decimal" placeholder="Auto"></label>
-      <label>Price per box<input name="priceBox" inputmode="decimal" placeholder="Auto"></label>
-    </div><p class="muted">If the blister pack or box price is blank: price per piece × number of pieces.</p></div>
-    <datalist id="forms"><option>Tablet<option>Capsule<option>Syrup<option>Suspension<option>Drops<option>Cream<option>Ointment<option>Inhaler<option>Sachet</datalist>
+    <p class="muted">For combined medicines, write the strengths in the same order as the generic name. Example: Ascorbic Acid + Zinc, 30mg/5mg.</p>
+    <p class="muted" id="costNote"></p>
+    <p class="muted">When the stock reaches the minimum, the medicine shows as low stock.</p>
+    <h3>Blister pack and box (optional)</h3>
+    <div class="two">
+      <label data-blister>Pieces per blister pack<input name="perBanig" inputmode="numeric" placeholder="Leave blank if none" autocomplete="off"></label>
+      <label data-blister>Price per blister pack (₱)<input name="priceBanig" inputmode="decimal" placeholder="Auto" autocomplete="off"></label>
+      <label><span id="perBoxLabel">Pieces per box</span><input name="perBox" inputmode="numeric" placeholder="Leave blank if none" autocomplete="off"></label>
+      <label>Price per box (₱)<input name="priceBox" inputmode="decimal" placeholder="Auto" autocomplete="off"></label>
+    </div>
+    <p class="muted">If a pack or box price is blank, it is the selling price × the number inside.</p>
+    <label>Description (optional)<textarea name="description" rows="3" maxlength="1000"></textarea></label>
     <datalist id="cats"></datalist>
     <p class="error"></p>
-    <div class="row actions"><button type="button" data-close>Cancel</button><button class="main">Save</button></div>
+    <div class="row actions"><button type="button" data-close>Cancel</button><button class="main" id="productSave">Save changes</button></div>
   </form></dialog>
 
   <dialog id="stockDlg"><form id="stockForm" novalidate>
@@ -57,7 +64,7 @@
     <p class="muted" id="supplierNote"></p>
     <div><h3>Selling price</h3><p class="muted" id="pieceCost"></p>
     <div class="grid"><label>Markup (%)<input name="markup" inputmode="decimal"></label>
-      <label>Price per piece *<input name="price" inputmode="decimal"></label></div>
+      <label>Selling price (₱) *<input name="price" inputmode="decimal"></label></div>
     <p class="muted" id="fixedNote"></p></div>
     <p class="error"></p>
     <div class="row actions"><button type="button" data-close>Cancel</button><button class="main" id="stockSave">Add stock</button></div>

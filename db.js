@@ -107,6 +107,12 @@ const round2 = n => Math.round((n + Number.EPSILON) * 100) / 100;
 const peso = n => "₱" + Number(n || 0).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 // Halimbawa: Omeprazole (Inhibita) 40mg Tablet
 const productName = p => [p.generic, p.brand && `(${p.brand})`, p.strength, p.form].filter(Boolean).join(" ");
+// Kung paano binibilang ang isang piraso ng gamot: [pangalan, isa, marami]
+const SOLD_BY = { piece: ["Piece", "piece", "pieces"], bottle: ["Bottle", "bottle", "bottles"], tube: ["Tube", "tube", "tubes"], sachet: ["Sachet", "sachet", "sachets"], pack: ["Pack", "pack", "packs"], vial: ["Vial or ampule", "vial", "vials"] };
+const soldBy = p => SOLD_BY[p && p.soldBy] || SOLD_BY.piece;
+const countText = (p, n) => `${n} ${soldBy(p)[n === 1 ? 1 : 2]}`;
+const unitName = (p, unit) => unit === "box" ? "Box" : unit === "banig" ? "Blister pack" : soldBy(p)[0];
+const unitLower = (p, unit) => unit === "piece" ? soldBy(p)[1] : unitName(p, unit).toLowerCase();
 const unitPrice = (p, unit) =>
   unit === "box" ? (p.priceBox || round2(p.price * p.perBox)) :
   unit === "banig" ? (p.priceBanig || round2(p.price * p.perBanig)) : p.price;

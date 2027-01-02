@@ -11,7 +11,7 @@ const unitSize = (p, unit) => unit === "box" ? p.perBox : unit === "banig" ? p.p
 const statusTag = po => make("span", { className: "tag " + PO_STATUS[po.status][0], textContent: PO_STATUS[po.status][1] });
 const receivedOf = (po, pid) => po.deliveries.reduce((n, d) => n + d.items.filter(i => i.productId === pid).reduce((m, i) => m + i.pieces, 0), 0);
 const editable = po => po.status === "ordered" && !po.deliveries.length;
-const qtyText = i => i.unit === "piece" ? `${i.pieces} pieces` : `${i.unitQty} ${UNIT_NAMES[i.unit].toLowerCase()}${i.unitQty === 1 ? "" : i.unit === "box" ? "es" : "s"} (${i.pieces} pieces)`;
+const qtyText = i => i.unit === "piece" ? countText(productById(i.productId), i.pieces) : `${i.unitQty} ${unitLower(null, i.unit)}${i.unitQty === 1 ? "" : i.unit === "box" ? "es" : "s"} (${countText(productById(i.productId), i.pieces)})`;
 
 document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => b.closest("dialog").close());
 el("search").oninput = el("supplierFilter").onchange = render;
@@ -127,9 +127,9 @@ function updateLine(tr) {
   unit.value = [...unit.options].some(o => o.value === keep) ? keep : "piece";
   const qty = num(tr.querySelector(".qty").value), cost = sp && p ? supplierCost(sp, p, unit.value) : 0;
   const sub = isWhole(qty) ? round2(qty * cost) : 0;
-  tr.querySelector(".price").textContent = sp ? `${peso(cost)} / ${UNIT_NAMES[unit.value].toLowerCase()}` : "";
+  tr.querySelector(".price").textContent = sp ? `${peso(cost)} / ${unitLower(p, unit.value)}` : "";
   tr.querySelector(".sub").textContent = sp ? peso(sub) : "";
-  tr.querySelector(".pcs").textContent = sp && unit.value !== "piece" && qty > 0 ? `${qty * unitSize(p, unit.value)} pieces` : "";
+  tr.querySelector(".pcs").textContent = sp && unit.value !== "piece" && qty > 0 ? countText(p, qty * unitSize(p, unit.value)) : "";
   return sub;
 }
 function update() { el("poTotal").textContent = peso(round2([...el("lines").children].reduce((n, tr) => n + updateLine(tr), 0))); }
@@ -200,7 +200,7 @@ function showDetail(id) {
           make("td", { className: "num", textContent: qtyText(i) }),
           make("td", { className: "num", textContent: got }),
           make("td", { className: "num" }, owed ? make("span", { className: "tag warn", textContent: owed }) : make("span", { className: "muted", textContent: "0" })),
-          make("td", { className: "num", textContent: `${peso(i.unitCost)} / ${UNIT_NAMES[i.unit].toLowerCase()}` }),
+          make("td", { className: "num", textContent: `${peso(i.unitCost)} / ${unitLower(productById(i.productId), i.unit)}` }),
           make("td", { className: "num", textContent: peso(i.subtotal) }));
       })),
       make("tfoot", {}, make("tr", {}, make("th", { colSpan: 5, textContent: "Total" }), make("th", { className: "num", textContent: peso(po.total) }))))),
@@ -227,7 +227,7 @@ function showDetail(id) {
 // ---------- PDF para sa supplier: ang inorder lang, walang "received" ----------
 let pdfFile = null;
 const loadPdf = () => window.jspdf ? Promise.resolve() : new Promise((ok, no) => { const s = make("script", { src: "./jspdf.min.js" }); s.onload = ok; s.onerror = () => no(new Error("Could not load the PDF maker.")); document.head.append(s); });
-const unitOnly = i => i.unit === "piece" ? `${i.pieces} pieces` : qtyText(i);
+const unitOnly = i => qtyText(i);
 async function makePdf(po) {
   await loadPdf();
   const doc = new window.jspdf.jsPDF({ unit: "mm", format: "a4" }), s = supplierById(po.supplierId) || {}, L = 15, R = 195;
@@ -246,7 +246,7 @@ async function makePdf(po) {
   po.items.forEach((i, n) => {
     const name = doc.setFont("helvetica", "normal").setFontSize(10).splitTextToSize(medName(i.productId), 78), q = doc.splitTextToSize(unitOnly(i), 34), h = Math.max(name.length, q.length, 2) * 4.6 + 2.5;
     if (y + h > 275) { doc.addPage(); y = 20; head(); }
-    text(String(n + 1), L + 2, y); text(name, L + 10, y); text(q, 131, y, { align: "right" }); text([money(i.unitCost), "/ " + UNIT_NAMES[i.unit].toLowerCase()], 163, y, { align: "right" }); text(money(i.subtotal), R - 2, y, { align: "right" });
+    text(String(n + 1), L + 2, y); text(name, L + 10, y); text(q, 131, y, { align: "right" }); text([money(i.unitCost), "/ " + unitLower(productById(i.productId), i.unit)], 163, y, { align: "right" }); text(money(i.subtotal), R - 2, y, { align: "right" });
     y += h; doc.setDrawColor("#dcebe1").setLineWidth(.2).line(L, y - 4.5, R, y - 4.5);
   });
   if (y > 265) { doc.addPage(); y = 20; }
@@ -261,7 +261,7 @@ async function openPdf(po) {
   el("pdfPaper").replaceChildren(...[make("img", { src: "./logo.png", alt: "Mar N Tess Pharmacy", className: "sliplogo" }), make("h2", { textContent: "Purchase order " + poNo(po) }),
     line("Supplier", supplierName(po)), line("Contact", [s.contact, s.phone, s.email].filter(Boolean).join(" / ")), line("Address", s.address), line("Order date", dateOnly(po.date)),
     make("div", { className: "scroll" }, make("table", {}, make("thead", {}, make("tr", {}, th("Medicine"), th("Quantity", 1), th("Cost", 1), th("Subtotal", 1))),
-      make("tbody", {}, ...po.items.map(i => make("tr", {}, cell(medName(i.productId)), cell(unitOnly(i), 1), cell(`${peso(i.unitCost)} / ${UNIT_NAMES[i.unit].toLowerCase()}`, 1), cell(peso(i.subtotal), 1)))),
+      make("tbody", {}, ...po.items.map(i => make("tr", {}, cell(medName(i.productId)), cell(unitOnly(i), 1), cell(`${peso(i.unitCost)} / ${unitLower(productById(i.productId), i.unit)}`, 1), cell(peso(i.subtotal), 1)))),
       make("tfoot", {}, make("tr", {}, make("th", { colSpan: 3, textContent: `Total (${po.items.length} item${po.items.length === 1 ? "" : "s"})` }), make("th", { className: "num", textContent: peso(po.total) })))))].filter(Boolean));
   el("pdfError").textContent = ""; pdfFile = null; send.disabled = true; send.textContent = "Preparing PDF...";
   el("pdfDlg").showModal(); el("pdfDlg").scrollTop = 0;

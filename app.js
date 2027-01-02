@@ -40,7 +40,6 @@ if ("serviceWorker" in navigator) {
 }
 
 // Sales slip: ginagamit ng POS at Sales.
-const UNIT_NAMES = { piece: "Piece", banig: "Blister pack", box: "Box" };
 const slipNo = s => s.no || String(s.id).padStart(6, "0");
 function slipNodes(s, lines) {
   const row = (a, b, big) => make("div", { className: "line" + (big ? " big" : "") }, make("span", { textContent: a }), make("span", { textContent: b }));
@@ -48,7 +47,7 @@ function slipNodes(s, lines) {
     make("img", { src: "./logo.png", alt: "Mar N Tess Pharmacy", className: "sliplogo" }),
     make("h2", { className: "center", textContent: "Sales slip" }),
     make("p", { className: "center", textContent: `No. ${slipNo(s)} · ${new Date(s.date).toLocaleString("en-PH")}` }), make("hr"),
-    ...lines.map(l => make("div", {}, row(l.name, peso(l.total)), make("small", { textContent: `${l.qty} × ${peso(l.price)} / ${UNIT_NAMES[l.unit].toLowerCase()}` }))), make("hr"),
+    ...lines.map(l => make("div", {}, row(l.name, peso(l.total)), make("small", { textContent: `${l.qty} × ${peso(l.price)} / ${unitLower(l, l.unit)}` }))), make("hr"),
     row("Subtotal", peso(s.subtotal)), s.discountType ? row(`${s.discountType} discount (${s.discountType === "Suki" ? 2 : 20}%)`, "−" + peso(s.discount)) : null,
     row("Total", peso(s.total), true), row("Cash", peso(s.cash)), row("Change", peso(s.change), true),
     s.discountName ? make("small", { textContent: `${s.discountType}: ${s.discountName} · ID ${s.discountId}` }) : null,

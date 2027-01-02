@@ -52,7 +52,7 @@ function render() {
   el("list").replaceChildren(...shown.map(p => {
     const b = make("button", { className: "item" },
       make("span", {}, make("b", { textContent: productName(p) }), make("small", { textContent: p.category || "" }), ...tags(p)),
-      make("span", {}, make("b", { textContent: `${p.stock} pieces` }), make("small", { textContent: p.price ? peso(p.price) + " / piece" : "No price yet" })));
+      make("span", {}, make("b", { textContent: countText(p, p.stock) }), make("small", { textContent: p.price ? peso(p.price) + " / " + soldBy(p)[1] : "No price yet" })));
     b.onclick = () => showDetail(p.id);
     return b;
   }));
@@ -64,69 +64,99 @@ function linkPrice(f, getCost) {
   f.markup.oninput = () => { const c = getCost(), m = num(f.markup.value); if (c && Number.isFinite(m)) f.price.value = round2(c * (1 + m / 100)); };
   f.price.oninput = () => { const c = getCost(), p = num(f.price.value); f.markup.value = c && Number.isFinite(p) ? round2((p / c - 1) * 100) : ""; };
 }
-linkPrice(pf, () => current && current.cost);
+// Ang eksaktong puhunan (hal. 1,037.74 ÷ 100) ay hindi binabago kung hindi ginalaw ang field.
+const formCost = () => { const c = num(pf.cost.value); return editing && current.cost && c === round2(current.cost) ? current.cost : isMoney(c) ? c : 0; };
+linkPrice(pf, formCost);
+let markupFirst = false; // tubo ang huling tinype, kaya presyo ang susunod kapag binago ang puhunan
+pf.markup.addEventListener("input", () => { markupFirst = pf.markup.value !== ""; });
+pf.price.addEventListener("input", () => { markupFirst = false; });
+pf.cost.oninput = () => { if (markupFirst) pf.markup.oninput(); else pf.price.oninput(); };
+const FORMS = ["Tablet", "Chewable Tablet", "Capsule", "Syrup", "Suspension", "Drops", "Gummies", "Solution", "Powder", "Cream", "Ointment", "Gel", "Lotion", "Spray", "Inhaler", "Patch", "Suppository", "Injection"];
+const FORM_UNIT = { Syrup: "bottle", Suspension: "bottle", Drops: "bottle", Gummies: "bottle", Solution: "bottle", Lotion: "bottle", Spray: "bottle", Powder: "sachet", Cream: "tube", Ointment: "tube", Gel: "tube", Injection: "vial" };
+pf.soldBy.replaceChildren(...Object.entries(SOLD_BY).map(([k, [name]]) => make("option", { value: k, textContent: name })));
+let unitChosen = false; // pinili na ng user ang "Sold by"
+function showUnit() {
+  const [, one, many] = SOLD_BY[pf.soldBy.value];
+  for (const l of el("productForm").querySelectorAll("[data-blister]")) l.hidden = one !== "piece" && !pf.perBanig.value;
+  el("perBoxLabel").textContent = many[0].toUpperCase() + many.slice(1) + " per box";
+  el("costNote").textContent = `Cost price is what the pharmacy pays for one ${one}. Selling price is what customers pay for one ${one}. Stock is counted the same way.` +
+    (editing ? " Changing the cost here does not change the cost of stock already added." : " If you only know the cost per box, leave the cost blank and enter it in the next step.");
+}
+pf.soldBy.onchange = () => { unitChosen = true; showUnit(); };
+pf.form.onchange = () => { if (!unitChosen) pf.soldBy.value = FORM_UNIT[pf.form.value] || "piece"; showUnit(); };
 
 function openProduct(p) {
-  editing = !!p; current = p;
+  editing = !!p; current = p; markupFirst = false;
   el("productForm").reset();
   el("productTitle").textContent = p ? "Edit medicine" : "New medicine";
-  el("priceFields").hidden = !p || !(p.price || p.cost);
+  el("productSave").textContent = p ? "Save changes" : "Add medicine";
+  // Ang dating na-type na form na wala sa listahan ay pinapanatili. Ang "Bottle" ay lalagyan, hindi form.
+  const old = p ? (p.form || "").trim() : "", bottle = /^bottle$/i.test(old), known = FORMS.find(f => f.toLowerCase() === old.toLowerCase());
+  pf.form.replaceChildren(make("option", { value: "", textContent: "Choose the form" }), ...(old && !known && !bottle ? [old] : []).concat(FORMS).map(f => make("option", { value: f, textContent: f })), make("option", { value: "none", textContent: "Not a medicine" }));
+  pf.form.value = bottle ? (/gumm/i.test(p.brand + p.generic) ? "Gummies" : "") : p && !old ? "none" : known || old;
+  pf.soldBy.value = p && SOLD_BY[p.soldBy] ? p.soldBy : bottle ? "bottle" : "piece";
+  unitChosen = !!(p && p.soldBy);
+  pf.reorder.value = p ? p.reorder || 0 : 5;
   if (p) {
-    for (const k of ["generic", "brand", "strength", "form", "category", "perBanig", "perBox", "reorder", "price", "priceBanig", "priceBox"]) pf[k].value = p[k] || "";
+    for (const k of ["generic", "brand", "strength", "category", "description", "perBanig", "perBox", "price", "priceBanig", "priceBox"]) pf[k].value = p[k] || "";
     pf.rx.value = p.rx ? "1" : "";
-    el("costNote").textContent = `Last cost: ${peso(p.cost)} per piece`;
+    pf.cost.value = p.cost ? round2(p.cost) : "";
     pf.price.oninput();
   }
+  showUnit();
   open(el("productDlg"));
 }
 el("add").onclick = () => openProduct(null);
 
 onSubmit(el("productForm"), async () => {
   const d = {};
-  for (const k of ["generic", "brand", "strength", "form", "category"]) d[k] = pf[k].value.trim();
+  for (const k of ["generic", "brand", "strength", "form", "category", "description"]) d[k] = pf[k].value.trim();
   if (!d.generic) throw new Error("Enter the generic name.");
+  if (!d.form) throw new Error("Choose the form.");
+  if (d.form === "none") d.form = "";
+  d.soldBy = pf.soldBy.value;
   d.rx = pf.rx.value === "1";
-  for (const [k, label] of [["perBanig", "Pieces per blister pack"], ["perBox", "Pieces per box"], ["reorder", "Reorder level"]]) {
+  for (const [k, label] of [["perBanig", "Pieces per blister pack"], ["perBox", el("perBoxLabel").textContent], ["reorder", "Minimum stock"]]) {
     d[k] = num(pf[k].value) ?? 0;
     if (!isWhole(d[k])) throw new Error(label + ": whole numbers only.");
   }
   const same = items.find(x => x.id !== (current && current.id) &&
-    ["generic", "brand", "strength", "form"].every(k => (x[k] || "").toLowerCase() === d[k].toLowerCase()));
+    ["generic", "brand", "strength", "form"].every(k => (x[k] || "").trim().toLowerCase() === d[k].toLowerCase()));
   if (same) throw new Error("This medicine is already on the list.");
+  if (pf.cost.value.trim() && !isMoney(num(pf.cost.value))) throw new Error("Enter a valid cost price.");
+  d.cost = formCost();
+  d.price = num(pf.price.value) ?? 0;
+  if (!isMoney(d.price) || (editing && current.price && !d.price)) throw new Error("Enter a valid selling price.");
+  d.price = round2(d.price);
+  for (const k of ["priceBanig", "priceBox"]) {
+    d[k] = num(pf[k].value) ?? 0;
+    if (!isMoney(d[k])) throw new Error("The blister pack or box price is not valid.");
+  }
   if (editing) {
-    if (current.price || pf.price.value.trim()) {
-      d.price = num(pf.price.value);
-      if (!isMoney(d.price) || !d.price) throw new Error("Enter a valid price per piece.");
-      d.price = round2(d.price);
-      for (const k of ["priceBanig", "priceBox"]) {
-        d[k] = num(pf[k].value) ?? 0;
-        if (!isMoney(d[k])) throw new Error("The blister pack or box price is not valid.");
-      }
-    }
     await db.products.update(current.id, d);
     el("productDlg").close(); await refresh();
     return showDetail(current.id);
   }
-  const id = await db.products.add({ ...d, price: 0, priceBanig: 0, priceBox: 0, cost: 0 });
+  const id = await db.products.add(d);
   el("productDlg").close(); await refresh();
   openStock(items.find(x => x.id === id));
 });
 
 const unitSize = () => sf.unit.value === "box" ? current.perBox : sf.unit.value === "banig" ? current.perBanig : 1;
-const stockCost = () => { const c = num(sf.cost.value); return isMoney(c) ? c / unitSize() : 0; };
+const stockCost = () => { const c = num(sf.cost.value); if (autoCost && current.cost && c === round2(current.cost * unitSize())) return current.cost; return isMoney(c) ? c / unitSize() : 0; };
 linkPrice(sf, stockCost);
 function openStock(p, batch = null) {
   current = p; reviewing = batch;
   el("stockForm").reset();
   el("stockName").textContent = productName(p);
-  sf.unit.replaceChildren(make("option", { value: "piece", textContent: "Piece" }));
+  sf.unit.replaceChildren(make("option", { value: "piece", textContent: soldBy(p)[0] }));
   if (p.perBanig) sf.unit.append(make("option", { value: "banig", textContent: `Blister pack (${p.perBanig} pieces)` }));
-  if (p.perBox) sf.unit.append(make("option", { value: "box", textContent: `Box (${p.perBox} pieces)` }));
+  if (p.perBox) sf.unit.append(make("option", { value: "box", textContent: `Box (${countText(p, p.perBox)})` }));
   el("stockTitle").textContent = batch ? "Review delivery" : "Add stock";
   el("stockSave").textContent = batch ? "Save cost and price" : "Add stock";
   el("qtyRow").hidden = !!batch;
   if (batch) {
-    el("stockName").textContent += ` · ${batch.received} pieces received${batch.added ? " " + new Date(batch.added).toLocaleDateString("en-PH") : ""}`;
+    el("stockName").textContent += ` · ${countText(p, batch.received)} received${batch.added ? " " + new Date(batch.added).toLocaleDateString("en-PH") : ""}`;
     sf.unit.value = batch.unit; if (!sf.unit.value) sf.unit.value = "piece";
     sf.expiry.value = batch.expiry.slice(0, 7);
   }
@@ -138,7 +168,7 @@ function openStock(p, batch = null) {
   autoCost = false;
   sf.markup.value = p.cost ? round2((p.price / p.cost - 1) * 100) : "";
   sf.price.value = p.price || "";
-  el("pieceCost").textContent = p.price ? `Current price: ${peso(p.price)} per piece` : "";
+  el("pieceCost").textContent = p.price ? `Current price: ${peso(p.price)} per ${soldBy(p)[1]}` : "";
   const fixed = [p.priceBanig && `blister pack ${peso(p.priceBanig)}`, p.priceBox && `box ${peso(p.priceBox)}`].filter(Boolean);
   el("fixedNote").textContent = fixed.length ? `These set prices will not change: ${fixed.join(", ")}. Use “Edit” to change them.` : "";
   fillCost();
@@ -146,7 +176,7 @@ function openStock(p, batch = null) {
 }
 sf.cost.oninput = () => {
   const c = stockCost();
-  el("pieceCost").textContent = (c ? `Cost: ${peso(c)} per piece. ` : "") + (current.price ? `Current price: ${peso(current.price)}` : "");
+  el("pieceCost").textContent = (c ? `Cost: ${peso(c)} per ${soldBy(current)[1]}. ` : "") + (current.price ? `Current price: ${peso(current.price)}` : "");
   if (sf.markup.value !== "") sf.markup.oninput(); else sf.price.oninput();
 };
 sf.cost.addEventListener("input", () => { autoCost = false; el("supplierNote").textContent = ""; }); // tinype ng user
@@ -158,6 +188,9 @@ function fillCost() {
   if (sp && !typed) {
     sf.cost.value = supplierCost(sp, current, sf.unit.value); autoCost = true;
     el("supplierNote").textContent = "Cost filled in from this supplier’s price list. You can change it.";
+  } else if (!sp && !typed && !reviewing && current.cost && !current.batches.length) { // bagong gamot na may puhunan na
+    sf.cost.value = round2(current.cost * unitSize()); autoCost = true;
+    el("supplierNote").textContent = "Cost filled in from the medicine’s cost price. You can change it.";
   } else if (!sp && autoCost) { sf.cost.value = ""; autoCost = false; }
   if (sf.cost.value !== "") sf.cost.oninput();
 }
@@ -193,18 +226,19 @@ function showDetail(id) {
   // Presyo ng bawat supplier para sa gamot na ito, pinakamura ang una
   const offers = supplierPrices.filter(x => x.productId === p.id).map(x => [suppliers.find(s => s.id === x.supplierId && !s.archived), x])
     .filter(([s]) => s).sort((a, b) => a[1].price - b[1].price);
-  const prices = p.price ? [`Piece ${peso(p.price)}`, p.perBanig && `Blister pack ${peso(unitPrice(p, "banig"))}`, p.perBox && `Box ${peso(unitPrice(p, "box"))}`].filter(Boolean).join(" · ") : "No price yet";
+  const prices = p.price ? [`${soldBy(p)[0]} ${peso(p.price)}`, p.perBanig && `Blister pack ${peso(unitPrice(p, "banig"))}`, p.perBox && `Box ${peso(unitPrice(p, "box"))}`].filter(Boolean).join(" · ") : "No price yet";
   box.replaceChildren(...[
     make("h2", { textContent: productName(p) }),
     make("p", { className: "muted", textContent: p.category || "" }),
     make("div", {}, ...tags(p)),
-    make("p", {}, make("b", { textContent: `${p.stock} pieces available to sell` })),
+    make("p", {}, make("b", { textContent: `${countText(p, p.stock)} available to sell` })),
     make("p", { textContent: prices }),
-    make("p", { className: "muted", textContent: p.cost ? `Cost ${peso(p.cost)} · Markup ${round2((p.price / p.cost - 1) * 100)}%` : "" }),
+    make("p", { className: "muted", textContent: p.cost ? `Cost ${peso(p.cost)}${p.price ? ` · Markup ${round2((p.price / p.cost - 1) * 100)}%` : ""}` : "" }),
+    p.description ? make("p", { className: "description", textContent: p.description }) : null,
     offers.length ? make("p", { className: "muted", textContent: "Supplier cost per piece: " + offers.map(([s, x]) => `${s.name} ${peso(x.price)}`).join(" · ") }) : null,
     make("h3", { textContent: "Stock by expiry" }),
     ...p.batches.map(b => make("div", { className: "batch" },
-      make("span", {}, make("b", { textContent: `${b.qty} pieces` }), make("br"), make("small", { textContent: `${b.expiry < today() ? "EXPIRED" : "Exp"} ${expiryText(b.expiry)}${b.pending ? " · No cost yet" : ` · Cost ${peso(b.cost)}`}${b.supplier ? " · " + b.supplier : ""}` })),
+      make("span", {}, make("b", { textContent: countText(p, b.qty) }), make("br"), make("small", { textContent: `${b.expiry < today() ? "EXPIRED" : "Exp"} ${expiryText(b.expiry)}${b.pending ? " · No cost yet" : ` · Cost ${peso(b.cost)}`}${b.supplier ? " · " + b.supplier : ""}` })),
       make("span", { className: "row" }, b.pending ? btn("Set cost", "main", go(() => openStock(p, b))) : null, btn("Adjust", "", go(() => openAdjust(p, b)))))),
     p.batches.length ? null : make("p", { className: "muted", textContent: "No stock." }),
     make("div", { className: "row actions" },
@@ -217,10 +251,10 @@ function openAdjust(p, b) {
   current = p; currentBatch = b;
   el("adjustForm").reset();
   if (b.expiry < today()) { af.reason.value = "Expired"; af.qty.value = b.qty; }
-  el("adjustInfo").textContent = `${productName(p)} · Exp ${expiryText(b.expiry)} · ${b.qty} pieces on record`;
+  el("adjustInfo").textContent = `${productName(p)} · Exp ${expiryText(b.expiry)} · ${countText(p, b.qty)} on record`;
   af.reason.onchange(); open(el("adjustDlg"));
 }
-af.reason.onchange = () => { el("adjustLabel").textContent = af.reason.value === "Wrong count" ? "Correct count (pieces)" : "Pieces to remove"; };
+af.reason.onchange = () => { el("adjustLabel").textContent = af.reason.value === "Wrong count" ? "Correct count" : "Quantity to remove"; };
 onSubmit(el("adjustForm"), async () => {
   const n = num(af.qty.value), reason = af.reason.value, count = reason === "Wrong count";
   if (n === null || !isWhole(n) || (!count && !n)) throw new Error("Enter a whole number.");
@@ -249,7 +283,7 @@ el("importFile").onchange = async e => {
     importing = data.items.map(i => {
       const size = i.unit === "box" ? whole(i.perBox) : 1;
       if (!text(i.generic, 1) || !size || !(Number(i.cost) >= 0)) throw 0;
-      const d = { generic: text(i.generic, 120), brand: text(i.brand, 80), strength: text(i.strength, 60), form: text(i.form, 40), category: text(i.category, 60), rx: !!i.rx, perBanig: whole(i.perBanig), perBox: whole(i.perBox), reorder: whole(i.reorder), price: 0, priceBanig: 0, priceBox: 0, cost: Number(i.cost) / size };
+      const d = { generic: text(i.generic, 120), brand: text(i.brand, 80), strength: text(i.strength, 60), form: text(i.form, 40), category: text(i.category, 60), rx: !!i.rx, soldBy: SOLD_BY[i.soldBy] ? i.soldBy : "piece", description: text(i.description, 1000), perBanig: whole(i.perBanig), perBox: whole(i.perBox), reorder: whole(i.reorder), price: 0, priceBanig: 0, priceBox: 0, cost: Number(i.cost) / size };
       const stock = (i.stock || []).map(b => { if (!/^\d{4}-\d\d-\d\d$/.test(b.expiry) || !whole(b.qty)) throw 0; return { expiry: b.expiry, received: b.qty * size }; });
       return { d, stock, unit: i.unit === "box" ? "box" : "piece", unitCost: Number(i.cost), have: items.some(p => sameMedicine(p, d)) };
     });
@@ -257,7 +291,7 @@ el("importFile").onchange = async e => {
   const fresh = importing.filter(x => !x.have), cell = (t, n) => make("td", { className: n ? "num" : "", textContent: t }), th = (t, n) => make("th", { className: n ? "num" : "", textContent: t });
   el("importList").replaceChildren(make("thead", {}, make("tr", {}, th("Medicine"), th("Cost", 1), th("Delivered", 1))), make("tbody", {}, ...importing.map(x => make("tr", { className: x.have ? "muted" : "" },
     make("td", {}, productName(x.d), x.have ? make("span", { className: "tag", style: "margin-left:8px", textContent: "Already on the list" }) : null),
-    cell(`${peso(x.unitCost)} / ${x.unit}`, 1), cell(x.stock.length ? x.stock.reduce((n, b) => n + b.received, 0) + " pieces" : "", 1)))));
+    cell(`${peso(x.unitCost)} / ${unitLower(x.d, x.unit)}`, 1), cell(x.stock.length ? countText(x.d, x.stock.reduce((n, b) => n + b.received, 0)) : "", 1)))));
   el("importStock").checked = false; el("importStockRow").hidden = !fresh.some(x => x.stock.length);
   el("importGo").disabled = !fresh.length; el("importGo").textContent = fresh.length ? `Add ${fresh.length} medicine${fresh.length === 1 ? "" : "s"}` : "Nothing new to add";
   open(el("importDlg"));
