@@ -39,7 +39,7 @@ const icon = n => { const t = document.createElement("template"); t.innerHTML = 
 
   // Settings: dito na ang dating "App status" at ang mga PIN.
   const dlg = make("dialog", { id: "settingsDlg" }, make("h2", { textContent: "Settings" }),
-    make("p", { id: "ready", textContent: "⏳ Preparing offline mode..." }), make("p", { id: "installed" }), make("p", { id: "syncNote" }),
+    make("p", { id: "ready", textContent: "⏳ Preparing offline mode..." }), make("p", { id: "installed" }), make("p", { id: "syncNote" }), make("p", { id: "appVersion", className: "muted" }),
     ...(manager ? [make("p", { id: "lastBackup" }), make("p", { id: "staffPinNote" })] : []),
     make("div", { className: "row actions" }, ...(manager ? [make("button", { id: "syncBtn", type: "button", className: "main", textContent: "Sync devices", onclick: () => { dlg.close(); Sync.connect(); } }), make("button", { id: "staffPin", type: "button", textContent: "Set staff PIN", onclick: () => Lock.setStaff(status) }), make("button", { id: "changePin", type: "button", textContent: "Change manager PIN", onclick: () => Lock.change() })] : []),
       make("button", { type: "button", className: "main", textContent: "Close", onclick: () => dlg.close() })));
@@ -55,6 +55,7 @@ const icon = n => { const t = document.createElement("template"); t.innerHTML = 
     el("staffPinNote").textContent = staff ? "✅ Staff PIN is set" : "⚠️ No staff PIN yet";
     el("openSettings").classList.toggle("dot", !staff || !last || Date.now() - new Date(last.value) > 7 * 864e5);
   }
+  if (window.caches) caches.keys().then(k => { const n = k.map(x => Number((x.match(/^pharmacy-pos-v(\d+)$/) || [])[1])).filter(Boolean); el("appVersion").textContent = n.length ? "App version " + Math.max(...n) : ""; }).catch(() => {});
   function openSettings() { status(); dlg.showModal(); }
   status().catch(() => {});
 })();

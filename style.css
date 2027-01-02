@@ -202,3 +202,5 @@ header { justify-content: flex-start; }
 .whoRow { gap: 10px; padding: 12px 12px 12px 18px; }
 @media (max-height: 820px) { .sidebar nav a, .sidebar nav button { min-height: 40px; padding-top: 7px; padding-bottom: 7px; } .sidebar hr { margin: 5px 0; } .brand { padding: 12px 18px; } }
 #pdfPaper p { margin: 4px 0; } #pdfPaper table { margin-top: 12px; }
+#updateBar { position: fixed; z-index: 30; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 14px; padding: 10px 12px 10px 18px; border-radius: 12px; background: #17301f; color: #fff; box-shadow: 0 10px 30px rgb(0 0 0 / .3); white-space: nowrap; }
+@media print { #updateBar { display: none; } }

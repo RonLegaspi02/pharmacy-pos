@@ -19,9 +19,24 @@ const offlineReady = "serviceWorker" in navigator
   : Promise.reject(new Error("An HTTPS address is required"));
 offlineReady.catch(() => {});
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-// Kapag may bagong bersyon, kusang nire-refresh ang home page.
-if (el("summary") && "serviceWorker" in navigator && navigator.serviceWorker.controller) {
-  navigator.serviceWorker.addEventListener("controllerchange", () => location.reload(), { once: true });
+// Kusang pag-update: tinitingnan sa pagbukas, pagbalik sa app, pagbalik ng internet, at tuwing 5 minuto.
+// Nagre-refresh agad kung walang ginagawa; kung may benta o form na bukas, may lalabas na "Update now".
+if ("serviceWorker" in navigator) {
+  const hadApp = !!navigator.serviceWorker.controller;
+  let ready = false, checked = 0;
+  const check = () => { if (navigator.onLine && Date.now() - checked > 20000) { checked = Date.now(); navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {}); } };
+  const busy = () => !!document.querySelector("dialog[open]:not(.lock), .cartItem") || /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName);
+  const apply = () => {
+    if (!ready) return;
+    if (!busy()) return location.reload();
+    if (el("updateBar")) return;
+    const bar = make("div", { id: "updateBar" }, make("span", { textContent: "A new version is ready." }), make("button", { type: "button", className: "main", textContent: "Update now", onclick: () => location.reload() }));
+    bar.setAttribute("role", "status"); document.body.append(bar);
+  };
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadApp) { ready = true; apply(); } });
+  addEventListener("load", check); addEventListener("online", check);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { check(); apply(); } });
+  setInterval(() => { if (!document.hidden) check(); apply(); }, 300000);
 }
 
 // Sales slip: ginagamit ng POS at Sales.
