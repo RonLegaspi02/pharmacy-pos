@@ -75,7 +75,7 @@ td button { min-height: 40px; padding: 4px 12px; }
   body.report > main { display: block !important; max-width: none; padding: 0; } .report .noprint { display: none !important; }
   .report .card { border: 0; padding: 0; break-inside: avoid-page; } body { background: #fff; }
 }
-html.locked body > *:not(.lock) { display: none !important; }
+html.locked body > *:not(.lock):not(.syncDlg) { display: none !important; }
 dialog.lock { width: 100vw; height: 100dvh; max-width: none; max-height: none; border-radius: 0; margin: 0; background: #fff url(./bg.jpg) center / cover; }
 dialog.lock[open] { display: grid; place-items: center; }
 .lockbox { width: min(320px, 100%); text-align: center; }
@@ -194,3 +194,6 @@ header { justify-content: flex-start; }
 .bars .col:focus-visible { outline-offset: -2px; } .bars .col:active, .bars .col:hover { background: rgb(10 127 73 / .08) !important; }
 .salesChart details { margin-top: 14px; } .salesChart summary { color: #0a7f49; font-weight: 600; font-size: 15px; cursor: pointer; }
 @media print { body { padding-left: 0; } .plot i { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+/* Sync */
+.syncDlg { width: min(460px, calc(100vw - 24px)); } .syncDlg label { margin-top: 12px; }
+#net.wait { color: #d99100; } #net.bad { color: #b90310; }

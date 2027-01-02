@@ -38,9 +38,9 @@ const icon = n => { const t = document.createElement("template"); t.innerHTML = 
 
   // Settings: dito na ang dating "App status" at ang mga PIN.
   const dlg = make("dialog", { id: "settingsDlg" }, make("h2", { textContent: "Settings" }),
-    make("p", { id: "ready", textContent: "⏳ Preparing offline mode..." }), make("p", { id: "installed" }),
+    make("p", { id: "ready", textContent: "⏳ Preparing offline mode..." }), make("p", { id: "installed" }), make("p", { id: "syncNote" }),
     ...(manager ? [make("p", { id: "lastBackup" }), make("p", { id: "staffPinNote" })] : []),
-    make("div", { className: "row actions" }, ...(manager ? [make("button", { id: "staffPin", type: "button", textContent: "Set staff PIN", onclick: () => Lock.setStaff(status) }), make("button", { id: "changePin", type: "button", textContent: "Change manager PIN", onclick: () => Lock.change() })] : []),
+    make("div", { className: "row actions" }, ...(manager ? [make("button", { id: "syncBtn", type: "button", className: "main", textContent: "Sync devices", onclick: () => { dlg.close(); Sync.connect(); } }), make("button", { id: "staffPin", type: "button", textContent: "Set staff PIN", onclick: () => Lock.setStaff(status) }), make("button", { id: "changePin", type: "button", textContent: "Change manager PIN", onclick: () => Lock.change() })] : []),
       make("button", { type: "button", className: "main", textContent: "Close", onclick: () => dlg.close() })));
   document.body.append(dlg);
   const installed = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;

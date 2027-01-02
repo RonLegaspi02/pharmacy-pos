@@ -116,7 +116,7 @@ function showDetail(id) {
 
     make("div", { className: "line" }, make("h3", { textContent: "Recent purchase orders" }), make("a", { className: "button", href: "./purchase-orders.html#new=" + id, textContent: "+ New purchase order" })),
     pos.length ? table(["PO number", "Order date", "Total ", "Status", ""], pos.map(o => make("tr", {},
-      make("td", { className: "nowrap", textContent: poNo(o.id) }),
+      make("td", { className: "nowrap", textContent: poNo(o) }),
       make("td", { className: "nowrap", textContent: dateOnly(o.date + "T00:00") }),
       make("td", { className: "num", textContent: peso(o.total) }),
       make("td", {}, make("span", { className: "tag " + PO_STATUS[o.status][0], textContent: PO_STATUS[o.status][1] })),
@@ -216,4 +216,5 @@ el("deleteYes").onclick = async () => {
   } catch (e) { el("deleteDlg").querySelector(".error").textContent = e.message; } finally { btn.disabled = false; }
 };
 
+window.onSynced = refresh;
 refresh().catch(e => { el("list").textContent = "❌ Could not open the database: " + e.message; });

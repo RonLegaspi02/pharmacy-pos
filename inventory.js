@@ -41,6 +41,7 @@ function tags(p) {
   if (p.low) t.push(["warn", p.stock ? "Low stock" : "Out of stock"]);
   if (p.pending) t.push(["warn", "Needs cost and price"]);
   if (p.near) t.push(["warn", "Expiring soon"]);
+  if (p.short) t.push(["bad", `Short by ${p.short}: count the stock`]);
   if (p.expired) t.push(["bad", `${p.expired} expired`]);
   return t.map(([c, s]) => make("span", { className: "tag " + c, textContent: s }));
 }
@@ -234,4 +235,5 @@ onSubmit(el("adjustForm"), async () => {
 // Galing sa Reports: inventory.html#low, #near, #expired, o #pending
 const wanted = el("filters").querySelector(`[data-f="${location.hash.slice(1).replace(/\W/g, "")}"]`);
 if (wanted) wanted.click();
+window.onSynced = refresh;
 refresh().catch(e => { el("list").textContent = "❌ Could not open the database: " + e.message; });

@@ -19,7 +19,7 @@
     <section class="card"><div class="line chartHead"><h2>Sales</h2><div class="row" id="range"><button data-r="7" aria-pressed="true">7 days</button><button data-r="30" aria-pressed="false">30 days</button><button data-r="12" aria-pressed="false">12 months</button></div></div>
       <div id="chart"></div></section>
   </main>
-  <script src="./dexie.min.js"></script><script src="./db.js"></script><script src="./app.js"></script><script src="./lock.js"></script><script src="./layout.js"></script><script src="./chart.js"></script>
+  <script src="./dexie.min.js"></script><script src="./db.js"></script><script src="./app.js"></script><script src="./lock.js"></script><script src="./layout.js"></script><script src="./sync.js"></script><script src="./chart.js"></script>
   <script>
     async function showChart(r) {
       for (const b of el("range").children) b.setAttribute("aria-pressed", b.dataset.r === r);
@@ -28,7 +28,7 @@
       if (el("range").querySelector("[aria-pressed=true]").dataset.r === r) drawSales(el("chart"), points);
     }
     el("range").onclick = e => { if (e.target.dataset.r) showChart(e.target.dataset.r); };
-    (async () => {
+    window.onSynced = async () => {
       const [list, [day]] = await Promise.all([loadInventory(), salesPoints(today(), 1)]);
       const tile = (href, ic, value, label, tone = "") => make("a", { href, className: "tile " + tone }, icon(ic), make("b", { textContent: value }), make("small", { textContent: label }));
       const count = k => list.filter(p => p[k]).length;
@@ -40,8 +40,9 @@
       const waiting = list.reduce((n, p) => n + p.pending, 0);
       el("review").hidden = !waiting;
       el("review").firstChild.textContent = `${waiting} delivery item(s) need a cost and price ›`;
-      await showChart("7");
-    })().catch(e => { el("summary").textContent = "❌ Could not open the database: " + e.message; });
+      await showChart(el("range").querySelector("[aria-pressed=true]").dataset.r);
+    };
+    onSynced().catch(e => { el("summary").textContent = "❌ Could not open the database: " + e.message; });
   </script>
 </body>
 </html>

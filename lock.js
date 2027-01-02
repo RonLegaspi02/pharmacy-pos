@@ -107,7 +107,7 @@ const Lock = (() => {
         setTries({ n: 0, until: 0 });
         showCode(code);
       }, canCancel ? cancel : []);
-    }, canCancel ? cancel : []);
+    }, canCancel ? cancel : syncOn() ? [] : [["Already used on another device? Connect", () => Sync.connect()]]);
   }
   function showCode(code) {
     onFull = null;

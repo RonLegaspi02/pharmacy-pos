@@ -120,6 +120,7 @@ async function saveSale() {
   const lines = cart.map(l => { const p = find(l.productId); return { productId: p.id, name: productName(p), brand: p.brand || "", unit: l.unit, qty: l.qty, pieces: l.qty * pieces(p, l.unit), price: unitPrice(p, l.unit), total: lineTotal(l) }; });
   await db.transaction("rw", db.sales, db.saleItems, db.batches, async () => {
     sale.id = await db.sales.add({ ...sale });
+    sale.no = (await db.sales.get(sale.id)).no;
     for (const l of lines) {
       let need = l.pieces; l.batches = [];
       const batches = (await db.batches.where("productId").equals(l.productId).sortBy("expiry")).filter(b => b.qty > 0 && b.expiry >= today());
@@ -152,4 +153,5 @@ function showReceipt(s, lines) {
 }
 el("print").onclick = () => print();
 el("newSale").onclick = () => { el("receiptDlg").close(); scrollTo(0, 0); };
+window.onSynced = () => { if (!document.activeElement.closest(".cartItem")) load(); };
 load().catch(e => { el("products").textContent = "❌ Could not open the database: " + e.message; });

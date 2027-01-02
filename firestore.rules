@@ -1,0 +1,12 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function shopLogin() {
+      return request.auth != null && request.auth.token.firebase.sign_in_provider == 'password';
+    }
+    // Ang login lang ng botika (ginawa sa Firebase console; sarado ang sign-up).
+    match /shops/main/rows/{id} { allow read, create, update: if shopLogin(); }
+    match /shops/main/acks/{id} { allow read, create: if shopLogin(); }
+    match /shops/main/meta/{id} { allow read, create, update: if shopLogin(); }
+  }
+}

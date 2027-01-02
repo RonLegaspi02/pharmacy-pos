@@ -29,7 +29,7 @@ async function load() {
   el("list").replaceChildren(...sales.map(s => {
     const its = all.filter(i => i.saleId === s.id), dead = s.status === "voided";
     const b = make("button", { className: "item", onclick: () => openSale(s.id) },
-      make("span", {}, make("b", { textContent: `No. ${slipNo(s.id)} · ${timeText(s.date)}${s.by ? " · " + roleName(s.by) : ""}` }), make("small", { textContent: its.map(i => `${i.name} (${unitText(i.qty, i.unit)})`).join(", ") }),
+      make("span", {}, make("b", { textContent: `No. ${slipNo(s)} · ${timeText(s.date)}${s.by ? " · " + roleName(s.by) : ""}` }), make("small", { textContent: its.map(i => `${i.name} (${unitText(i.qty, i.unit)})`).join(", ") }),
         s.discountType ? make("span", { className: "tag", textContent: s.discountType }) : null,
         dead ? make("span", { className: "tag bad", textContent: "Voided" }) : null,
         !dead && its.some(i => i.returned) ? make("span", { className: "tag warn", textContent: its.every(i => !left(i)) ? "Returned" : "Partly returned" }) : null),
@@ -38,7 +38,7 @@ async function load() {
   }));
   if (!sales.length) el("list").append(make("p", { className: "card", textContent: "No sales on this day." }));
   el("returns").replaceChildren(...(back.length ? [make("h3", { textContent: "Returns made on this day" }), ...back.map(r =>
-    make("button", { className: "item", onclick: () => openSale(r.saleId) }, make("span", {}, make("b", { textContent: `From No. ${slipNo(r.saleId)} · ${timeText(r.date)}` }),
+    make("button", { className: "item", onclick: () => openSale(r.saleId) }, make("span", {}, make("b", { textContent: `From No. ${slipNo({ id: r.saleId, no: r.saleNo })} · ${timeText(r.date)}` }),
       make("small", { textContent: r.items.map(i => `${i.name} (${unitText(i.qty, i.unit)})`).join(", ") + " · " + r.reason })), make("b", { textContent: "−" + peso(r.refund) })))] : []));
 }
 
@@ -73,7 +73,7 @@ const showRefund = () => { el("refund").textContent = peso(refundFor(sale, lines
 function openUndo(asVoid) {
   isVoid = asVoid;
   el("saleDlg").close(); el("undoError").textContent = "";
-  el("undoTitle").textContent = `${asVoid ? "Void" : "Return items from"} No. ${slipNo(sale.id)}`;
+  el("undoTitle").textContent = `${asVoid ? "Void" : "Return items from"} No. ${slipNo(sale)}`;
   el("undoInfo").textContent = asVoid ? "The whole sale will be cancelled and all items will go back in stock. This cannot be undone." : "Choose how many to return. This cannot be undone.";
   el("undoLines").replaceChildren(...(asVoid ? [] : lines.filter(left).map(l => {
     const pick = make("select", { onchange: showRefund, style: "width:90px" }, ...Array.from({ length: left(l) + 1 }, (_, n) => make("option", { value: n, textContent: n })));
@@ -87,7 +87,7 @@ function openUndo(asVoid) {
 }
 el("reason").onchange = () => { if (!isVoid) el("restock").checked = el("reason").value !== "Damaged"; };
 async function askUndo(asVoid) {
-  approved = isManager() || await Lock.approve(`To ${asVoid ? "void" : "return items from"} No. ${slipNo(sale.id)}, the manager must enter their PIN.`);
+  approved = isManager() || await Lock.approve(`To ${asVoid ? "void" : "return items from"} No. ${slipNo(sale)}, the manager must enter their PIN.`);
   if (approved) openUndo(asVoid);
 }
 el("void").onclick = () => askUndo(true);
@@ -119,7 +119,7 @@ async function saveUndo() {
       items.push({ saleItemId: l.id, productId: l.productId, name: l.name, unit: l.unit, qty, pieces: pcs, amount: round2(l.price * qty), cost, batches: from });
     }
     await db.sales.update(id, { refunded: round2((s.refunded || 0) + refund), ...(isVoid ? { status: "voided" } : {}) });
-    await db.returns.add({ saleId: id, date: new Date().toISOString(), type: isVoid ? "void" : "return", reason: el("reason").value, restocked, refund, items, by: Lock.role() });
+    await db.returns.add({ saleId: id, ...(s.no ? { saleNo: s.no } : {}), date: new Date().toISOString(), type: isVoid ? "void" : "return", reason: el("reason").value, restocked, refund, items, by: Lock.role() });
   });
   return id;
 }
@@ -142,7 +142,10 @@ el("findForm").onsubmit = async e => {
   e.preventDefault();
   const text = el("slip").value.trim();
   if (!text) { el("findError").textContent = ""; return load(); } // hindi required: blangko = ipakita lang ang benta ng araw
-  const n = Number(text);
-  el("findError").textContent = Number.isInteger(n) && n > 0 && await openSale(n) ? "" : "No sale with that slip number.";
+  const want = text.toUpperCase().replace(/[^A-Z0-9]/g, ""), letters = want.replace(/\d/g, ""), n = Number(want.replace(/\D/g, ""));
+  const found = n ? (await db.sales.toArray()).filter(s => { const no = slipNo(s); return Number(no.replace(/\D/g, "")) === n && (!letters || no.replace(/\d/g, "") === letters); }) : [];
+  el("findError").textContent = found.length > 1 ? "Two devices used that number. Add the letter: " + found.map(slipNo).join(" or ") : found.length ? "" : "No sale with that slip number.";
+  if (found.length === 1) await openSale(found[0].id);
 };
+window.onSynced = load;
 load().catch(e => { el("list").textContent = "❌ Could not open the database: " + e.message; });

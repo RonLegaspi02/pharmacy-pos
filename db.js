@@ -18,7 +18,68 @@ db.version(3).stores({ suppliers: "++id, name", supplierPrices: "++id, supplierI
 
 // Purchase orders: nasa loob ng bawat PO ang items at ang mga delivery nito
 db.version(4).stores({ purchaseOrders: "++id, supplierId, status" });
-const poNo = id => "PO-" + String(id).padStart(5, "0");
+
+// Mga pagbabagong hindi pa naipapadala sa cloud (sync.js)
+db.version(5).stores({ outbox: "++seq, batch" });
+const SYNCED = ["products", "batches", "sales", "saleItems", "adjustments", "returns", "suppliers", "supplierPrices", "purchaseOrders", "settings"];
+const SYNCED_SETTINGS = ["pin", "staffPin"]; // ang ibang settings ay sa device lang na ito
+const local = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} } };
+const syncOn = () => local.get("syncOn") === "1";
+const fromCloud = new WeakSet(), announced = new WeakSet(); // mga transaction
+let lastId = 0; // kapag naka-sync: ID na hindi magkakapareho kahit magkaibang device
+const newId = () => lastId = Math.max(lastId + 1, (Date.now() - Date.UTC(2026, 0, 1)) * 4096 + Math.floor(Math.random() * 4096));
+function nextNo(table) { // numero ng resibo o PO: letra ng device + bilang, hal. A000012
+  const n = Number(local.get("seq-" + table) || 0) + 1;
+  local.set("seq-" + table, n);
+  return (local.get("device") || "") + String(n).padStart(table === "sales" ? 6 : 5, "0");
+}
+const sameValue = (a, b) => a === b || JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
+const sorted = v => Array.isArray(v) ? v.map(sorted) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map(k => [k, sorted(v[k])])) : v;
+// Itinatala ang bawat pagbabago sa loob ng parehong transaction. Ang dami ng stock ay ipinapadala bilang dagdag/bawas,
+// para magsama nang tama ang benta ng dalawang device.
+db.use({ stack: "dbcore", name: "sync", create: down => ({ ...down,
+  transaction: (stores, mode, o) => down.transaction(mode === "readwrite" && !stores.includes("outbox") ? [...stores, "outbox"] : stores, mode, o),
+  table(name) {
+    const t = down.table(name);
+    if (!SYNCED.includes(name)) return t;
+    const pk = name === "settings" ? "key" : "id", mine = k => name !== "settings" || SYNCED_SETTINGS.includes(k);
+    const log = (trans, ops) => {
+      if (!ops.length) return;
+      if (!announced.has(trans)) { announced.add(trans); trans.addEventListener("complete", () => dispatchEvent(new Event("outbox"))); }
+      return down.table("outbox").mutate({ type: "add", trans, values: ops });
+    };
+    return { ...t, mutate(req) {
+      if (!syncOn() || fromCloud.has(req.trans)) return t.mutate(req);
+      const { trans, type } = req;
+      if (type === "delete" || type === "deleteRange") {
+        const keys = type === "delete" ? Promise.resolve(req.keys) : t.query({ trans, values: false, query: { index: t.schema.primaryKey, range: req.range } }).then(r => r.result);
+        return keys.then(ks => t.mutate(req).then(res => Promise.resolve(log(trans, ks.filter(mine).map(k => ({ t: name, k, op: "del" })))).then(() => res)));
+      }
+      const values = name === "settings" ? req.values : req.values.map(v => {
+        if (v[pk] != null) return v;
+        return { ...v, id: newId(), ...(name === "sales" || name === "purchaseOrders" ? { no: nextNo(name) } : {}) };
+      });
+      const before = type === "put" ? t.getMany({ trans, keys: values.map(v => v[pk]) }) : Promise.resolve([]);
+      return before.then(old => t.mutate({ ...req, values }).then(res => {
+        const ops = [];
+        values.forEach((v, i) => {
+          const k = v[pk], o = old[i];
+          if (!mine(k)) return;
+          if (!o) { ops.push({ t: name, k, op: "put", d: v }); return; }
+          const d = {}, inc = {};
+          for (const f of new Set([...Object.keys(o), ...Object.keys(v)])) {
+            if (sameValue(o[f], v[f])) continue;
+            if (name === "batches" && f === "qty") inc.qty = v.qty - o.qty; else d[f] = v[f] === undefined ? null : v[f];
+          }
+          if (Object.keys(d).length || inc.qty) ops.push({ t: name, k, op: "patch", d, inc });
+        });
+        return Promise.resolve(log(trans, ops)).then(() => res);
+      }));
+    } };
+  }
+}) });
+
+const poNo = o => "PO-" + (o.no || String(o.id).padStart(5, "0"));
 const PO_STATUS = { ordered: ["info", "Ordered"], partial: ["warn", "Partially received"], received: ["good", "Received"], cancelled: ["bad", "Cancelled"] };
 const poOpen = po => po.status === "ordered" || po.status === "partial";
 
@@ -64,8 +125,10 @@ async function loadInventory() {
     const p = map.get(b.productId);
     if (!p) continue;
     if (b.pending) p.pending++; // galing sa staff, wala pang puhunan
-    if (b.qty <= 0 && !b.pending) continue;
+    if (b.qty < 0) p.short = (p.short || 0) - b.qty; // nabenta nang sobra habang parehong offline ang mga device
+    if (b.qty === 0 && !b.pending) continue;
     p.batches.push(b);
+    if (b.qty < 0) continue;
     if (b.expiry < now) p.expired += b.qty;
     else { p.stock += b.qty; if (b.expiry <= near) p.near += b.qty; }
   }

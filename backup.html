@@ -20,16 +20,16 @@
   </main>
   <dialog id="confirm"><h2>Replace all data?</h2><p id="info"></p>
     <div class="row actions"><button id="no">Cancel</button><button class="danger" id="yes">Yes, replace</button></div></dialog>
-  <script src="./dexie.min.js"></script><script src="./db.js"></script><script src="./app.js"></script><script src="./lock.js"></script><script src="./layout.js"></script>
+  <script src="./dexie.min.js"></script><script src="./db.js"></script><script src="./app.js"></script><script src="./lock.js"></script><script src="./layout.js"></script><script src="./sync.js"></script>
   <script>
     const say = t => { el("msg").textContent = t; };
-    const names = db.tables.map(t => t.name);
+    const names = db.tables.map(t => t.name).filter(n => n !== "outbox");
     let pending = null;
     el("export").onclick = async () => {
       try {
         const data = {};
         await db.transaction("r", db.tables, async () => { for (const n of names) data[n] = await db.table(n).toArray(); });
-        data.settings = data.settings.filter(s => !["pin", "staffPin"].includes(s.key)); // hindi isinasama ang PIN sa file
+        data.settings = data.settings.filter(s => !["pin", "staffPin", "cursor"].includes(s.key)); // hindi isinasama ang PIN sa file
         const now = new Date(), name = `pharmacy-backup-${today()}-${pad(now.getHours())}${pad(now.getMinutes())}.json`;
         const file = new File([JSON.stringify({ app: "PharmacyPOS", version: 1, created: now.toISOString(), data })], name, { type: "application/json" });
         if (navigator.maxTouchPoints > 0 && navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file] });
@@ -51,7 +51,7 @@
         b.oldSuppliers = !b.data.suppliers; b.data.suppliers ??= []; b.data.supplierPrices ??= []; b.data.purchaseOrders ??= [];
         if (!names.every(n => Array.isArray(b.data[n]))) throw 0;
         pending = b;
-        el("info").textContent = `Backup from ${new Date(b.created).toLocaleString("en-PH")}: ${b.data.products.length} products, ${b.data.sales.length} sales. The current data will be erased.`;
+        el("info").textContent = `Backup from ${new Date(b.created).toLocaleString("en-PH")}: ${b.data.products.length} products, ${b.data.sales.length} sales. The current data will be erased${syncOn() ? " on ALL connected devices" : ""}.`;
         el("confirm").showModal();
       } catch { say("❌ This is not a valid backup file. Nothing was changed."); }
     };
@@ -60,7 +60,7 @@
       el("confirm").close();
       try {
         await db.transaction("rw", db.tables, async () => {
-          const pins = (await db.settings.bulkGet(["pin", "staffPin"])).filter(Boolean); // mananatili ang PIN ng iPad na ito
+          const pins = (await db.settings.bulkGet(["pin", "staffPin", "cursor"])).filter(Boolean); // mananatili ang PIN at ang lagay ng sync
           for (const n of names) { await db.table(n).clear(); await db.table(n).bulkAdd(pending.data[n]); } await db.settings.put({ key: "lastBackup", value: pending.created });
           if (pending.oldSuppliers) await linkSupplierNames(n => db.table(n)); // lumang backup: gawing supplier ang mga na-type na pangalan
           await db.settings.bulkPut(pins); });

@@ -1,6 +1,6 @@
 // Palitan ang version (v2, v3...) tuwing may babaguhin kang file,
 // para makuha ng iPad ang bagong bersyon.
-const CACHE = "pharmacy-pos-v17";
+const CACHE = "pharmacy-pos-v18";
 
 // Idagdag dito ang bawat bagong file ng system.
 const FILES = [
@@ -20,6 +20,8 @@ const FILES = [
   "./app.js",
   "./lock.js",
   "./layout.js",
+  "./sync.js",
+  "./cloud.js",
   "./chart.js",
   "./inventory.js",
   "./suppliers.html",
@@ -52,7 +54,7 @@ self.addEventListener("activate", event => {
 });
 
 self.addEventListener("fetch", event => {
-  if (event.request.method !== "GET") return;
+  if (event.request.method !== "GET" || new URL(event.request.url).origin !== location.origin) return; // huwag galawin ang Firebase
   event.respondWith(
     caches.match(event.request, { ignoreSearch: true })
       .then(saved => saved || fetch(event.request))

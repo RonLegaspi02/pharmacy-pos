@@ -65,7 +65,7 @@ async function load() {
 
   // Senior/PWD
   const disc = sales.filter(s => s.discountType);
-  const discRows = disc.map(s => [make("span", {}, `No. ${slipNo(s.id)}`, make("br"), make("small", { textContent: new Date(s.date).toLocaleDateString("en-PH") })), make("span", {}, `${s.discountType}: ${s.discountName}`, make("br"), make("small", { textContent: "ID " + s.discountId + (s.refunded ? ` · ${peso(s.refunded)} refunded` : "") })), peso(s.subtotal), peso(s.discount)]);
+  const discRows = disc.map(s => [make("span", {}, `No. ${slipNo(s)}`, make("br"), make("small", { textContent: new Date(s.date).toLocaleDateString("en-PH") })), make("span", {}, `${s.discountType}: ${s.discountName}`, make("br"), make("small", { textContent: "ID " + s.discountId + (s.refunded ? ` · ${peso(s.refunded)} refunded` : "") })), peso(s.subtotal), peso(s.discount)]);
   if (disc.length) discRows.push([make("b", { textContent: "Total" }), `${disc.length} transaction(s)`, "", make("b", { textContent: peso(t.discounts) })]);
   table("discounts", ["Slip", "Customer", "#Before discount", "#Discount"], discRows, "No senior or PWD discounts in this period.");
 
@@ -95,3 +95,4 @@ el("day").onchange = el("month").onchange = run;
 el("day").max = today(); el("month").max = thisMonth();
 el("print").onclick = () => print();
 run();
+window.onSynced = run;

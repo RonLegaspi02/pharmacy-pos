@@ -42,7 +42,7 @@ async function refresh() {
 // ---------- Listahan ----------
 function render() {
   const q = el("search").value.trim().toLowerCase(), sid = Number(el("supplierFilter").value), digits = Number(q.replace(/\D/g, ""));
-  const found = orders.filter(o => (!sid || o.supplierId === sid) && (!q || supplierName(o).toLowerCase().includes(q) || (digits && o.id === digits)));
+  const found = orders.filter(o => (!sid || o.supplierId === sid) && (!q || supplierName(o).toLowerCase().includes(q) || (digits && Number(poNo(o).replace(/\D/g, "")) === digits)));
   el("tabs").replaceChildren(...[["all", "All"], ...Object.entries(PO_STATUS).map(([k, v]) => [k, v[1]])].map(([k, label]) => {
     const b = make("button", { type: "button", textContent: `${label} ${k === "all" ? found.length : found.filter(o => o.status === k).length}` });
     b.setAttribute("aria-pressed", k === tab);
@@ -52,7 +52,7 @@ function render() {
   const shown = found.filter(o => tab === "all" || o.status === tab);
   el("list").replaceChildren(...shown.map(o => {
     const b = make("button", { className: "item" },
-      make("span", {}, make("b", { textContent: `${poNo(o.id)} · ${supplierName(o)}` }),
+      make("span", {}, make("b", { textContent: `${poNo(o)} · ${supplierName(o)}` }),
         make("small", { textContent: `Ordered ${dateOnly(o.date)}` }), statusTag(o)),
       make("span", {}, make("b", { textContent: peso(o.total) }), make("small", { textContent: `${o.items.length} item(s)` })));
     b.onclick = () => showDetail(o.id);
@@ -69,7 +69,7 @@ const catalog = sid => prices.filter(x => x.supplierId === sid).map(sp => ({ sp,
 function openPO(po, supplierId) {
   editing = po;
   el("poForm").reset();
-  el("poTitle").textContent = po ? "Edit " + poNo(po.id) : "New purchase order";
+  el("poTitle").textContent = po ? "Edit " + poNo(po) : "New purchase order";
   el("poSave").textContent = po ? "Save changes" : "Create purchase order";
   const keep = po && po.supplierId;
   pf.supplier.replaceChildren(make("option", { value: "", textContent: "Choose a supplier" }),
@@ -176,7 +176,7 @@ function showDetail(id) {
 
   box.replaceChildren(...[
     make("img", { src: "./logo.png", alt: "Mar N Tess Pharmacy", className: "sliplogo printonly" }),
-    make("h2", { textContent: "Purchase order " + poNo(po.id) }),
+    make("h2", { textContent: "Purchase order " + poNo(po) }),
     po.status === "partial" ? make("div", { className: "card notice noprint" },
       make("b", { textContent: "Some items have not arrived." }),
       make("p", { className: "muted", textContent: "Receive the rest when it comes. If it will not come, close the order with what was received." }),
@@ -226,7 +226,7 @@ function showDetail(id) {
 
 async function cancelPO() {
   const po = current;
-  if (!confirm(`Cancel ${poNo(po.id)}? This cannot be undone.`)) return;
+  if (!confirm(`Cancel ${poNo(po)}? This cannot be undone.`)) return;
   await db.transaction("rw", db.purchaseOrders, async () => {
     if (!editable(await db.purchaseOrders.get(po.id))) throw new Error("Only orders with no deliveries can be cancelled.");
     await db.purchaseOrders.update(po.id, { status: "cancelled", updated: new Date().toISOString() });
@@ -238,7 +238,7 @@ async function cancelPO() {
 function openReceive(po) {
   current = po;
   el("receiveForm").reset();
-  el("receiveInfo").textContent = `${poNo(po.id)} · ${supplierName(po)}`;
+  el("receiveInfo").textContent = `${poNo(po)} · ${supplierName(po)}`;
   const owed = po.items.filter(i => i.pieces - receivedOf(po, i.productId) > 0);
   const needPrice = owed.some(i => !(productById(i.productId) || {}).price);
   el("priceHead").hidden = !needPrice;
@@ -296,7 +296,7 @@ onSubmit(el("receiveForm"), async () => {
 function openClose(po) {
   current = po;
   el("closeForm").reset();
-  el("closeInfo").textContent = `${poNo(po.id)} will be marked received with the items that came. The rest will no longer be expected.`;
+  el("closeInfo").textContent = `${poNo(po)} will be marked received with the items that came. The rest will no longer be expected.`;
   open(el("closeDlg"));
 }
 onSubmit(el("closeForm"), async () => {
@@ -318,4 +318,5 @@ function fromHash() {
   else openPO(null, Number(val));
 }
 addEventListener("hashchange", () => refresh().then(fromHash));
+window.onSynced = refresh;
 refresh().then(fromHash).catch(e => { el("list").textContent = "❌ Could not open the database: " + e.message; });
