@@ -149,3 +149,48 @@ input[type=date], input[type=month] { -webkit-appearance: none; appearance: none
 @media (max-width: 480px) { header { gap: 8px; } header h1 img { height: 40px; } #net { padding: 5px 10px; font-size: 14px; } }
 #whoStaff { margin-left: auto; color: #b90310; }
 #whoStaff:empty { display: none; }
+/* Sidebar na kagaya ng sa coresci, sa kulay ng Mar N Tess */
+.sidebar { position: fixed; z-index: 20; top: calc(16px + env(safe-area-inset-top)); left: calc(16px + env(safe-area-inset-left)); bottom: calc(16px + env(safe-area-inset-bottom)); width: 240px; display: flex; flex-direction: column; overflow: hidden; background: #07512f; color: #fff; border-radius: 16px; box-shadow: 0 10px 30px rgb(7 60 35 / .28); }
+.brand { display: flex; align-items: center; gap: 12px; padding: 18px; border-bottom: 3px solid #e8b23c; color: #fff; text-decoration: none; font: 700 23px/1.15 Georgia, serif; }
+.brand img { width: 50px; height: 50px; border-radius: 10px; flex: none; } .brand small { display: block; color: #d6eadf; font-size: 12px; letter-spacing: .05em; text-transform: uppercase; }
+.sidebar nav { flex: 1; overflow-y: auto; padding: 10px 0; } .sidebar hr { border: 0; border-top: 1px solid rgb(255 255 255 / .16); margin: 8px 0; }
+.sidebar nav a, .sidebar nav button { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 46px; padding: 11px 18px; border: 0; border-left: 4px solid transparent; border-radius: 0; background: none; color: #dcefe4; font: inherit; font-size: 16px; font-weight: 500; text-decoration: none; text-align: left; }
+.sidebar nav a[aria-current] { color: #fff; background: #0d7445; border-left-color: #e8b23c; font-weight: 600; }
+.sidebar nav button:active { background: rgb(255 255 255 / .12) !important; } .sidebar nav :focus-visible { outline: 3px solid #e8b23c; outline-offset: -3px; }
+.sidebar .icon, .burger .icon, .navClose .icon, #net .icon { width: 22px; height: 22px; flex: none; display: block; }
+.whoRow { display: flex; align-items: center; gap: 14px; margin: 0; padding: 14px 22px; border-top: 1px solid rgb(255 255 255 / .16); }
+#who { display: block; padding: 0; margin: 0; color: #fff; } .whoRow small { color: #b9d9c6; font-size: 13px; }
+#openSettings.dot::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: #e8b23c; margin-left: auto; }
+.burger, .navClose { display: none; padding: 9px; border: 0; background: none; }
+.shade { position: fixed; inset: 0; z-index: 15; background: rgb(6 40 22 / .5); }
+#net { background: none; padding: 6px; margin-left: auto; color: #7f9487; } #net.on { color: #0a7f49; }
+header { justify-content: flex-start; }
+@media (hover: hover) { .sidebar nav a:not([aria-current]):hover, .sidebar nav button:not(:disabled):hover { background: rgb(255 255 255 / .08); color: #fff; } }
+@media (min-width: 901px) { body { padding-left: 272px; } .shade { display: none; } }
+@media (max-width: 900px) {
+  header { background: #07512f; color: #fff; border-bottom-color: #e8b23c; } header::after { display: none; } #net, #net.on { color: #d6eadf; }
+  .burger { display: block; color: #fff; } .burger:hover, .burger:active, .navClose:hover, .navClose:active { background: rgb(255 255 255 / .12) !important; }
+  .navClose { display: block; position: absolute; top: 8px; right: 6px; color: #fff; }
+  .brand { padding-right: 50px; }
+  .sidebar { top: 0; left: 0; bottom: 0; width: 270px; max-width: 84vw; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); border-radius: 0 16px 16px 0; transform: translateX(-105%); visibility: hidden; transition: transform .25s ease, visibility .25s; }
+  .navClose { top: calc(10px + env(safe-area-inset-top)); }
+  .navOpen .sidebar { transform: none; visibility: visible; } .navOpen { overflow: hidden; }
+}
+/* Dashboard */
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
+.tile { position: relative; display: block; background: #fff; border: 1px solid #c3dccb; border-top: 4px solid #0a7f49; border-radius: 12px; padding: 14px 16px; color: #17301f; text-decoration: none; box-shadow: 0 6px 24px rgb(10 60 35 / .07); }
+.tile b { display: block; font-size: 25px; line-height: 1.3; } .tile .icon { position: absolute; top: 14px; right: 14px; width: 22px; height: 22px; color: #0a7f49; }
+.tile.warn { border-top-color: #d99100; } .tile.warn .icon { color: #a36c00; } .tile.bad { border-top-color: #b90310; } .tile.bad .icon { color: #b90310; }
+.chartHead { flex-wrap: wrap; } .chartHead button { padding: 7px 12px; font-size: 15px; }
+/* Sales graph */
+.readout { margin: 8px 0 18px; } .readout b { display: block; font-size: 28px; line-height: 1.25; }
+.bars { position: relative; display: flex; height: 230px; padding-left: 50px; touch-action: manipulation; }
+.gridLines { position: absolute; inset: 0 0 26px 50px; pointer-events: none; } .gridLines span { position: absolute; left: 0; right: 0; border-top: 1px solid #e6efe9; } .gridLines .zero { border-color: #9db8a8; }
+.gridLines small { position: absolute; right: calc(100% + 8px); top: -9px; font-size: 12px; line-height: 18px; white-space: nowrap; }
+.bars .col { position: relative; z-index: 1; flex: 1 1 0; min-width: 0; min-height: 0; height: 100%; padding: 0; border: 0; border-radius: 6px; background: none; display: flex; flex-direction: column; color: #4f6657; font-size: 13px; font-weight: 400; }
+.plot { position: relative; flex: 1; width: 100%; display: block; } .plot i { position: absolute; left: 50%; transform: translateX(-50%); width: min(calc(100% - 2px), 40px, max(68%, 4px)); background: #0a7f49; border-radius: 4px 4px 0 0; } .plot i.neg { background: #b90310; border-radius: 0 0 4px 4px; }
+.plot em { position: absolute; left: 50%; transform: translateX(-50%); font-style: normal; font-size: 13px; font-weight: 700; color: #17301f; white-space: nowrap; }
+.xl { height: 26px; line-height: 26px; text-align: center; white-space: nowrap; overflow: visible; display: flex; justify-content: center; } .col.on .xl { font-weight: 700; color: #17301f; text-decoration: underline; text-underline-offset: 4px; }
+.bars .col:focus-visible { outline-offset: -2px; } .bars .col:active, .bars .col:hover { background: rgb(10 127 73 / .08) !important; }
+.salesChart details { margin-top: 14px; } .salesChart summary { color: #0a7f49; font-weight: 600; font-size: 15px; cursor: pointer; }
+@media print { body { padding-left: 0; } .plot i { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }

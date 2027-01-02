@@ -19,6 +19,9 @@ async function load() {
   const [sales, returns] = await Promise.all([inDay(db.sales, day), inDay(db.returns, day)]);
   const all = await db.saleItems.where("saleId").anyOf(sales.map(s => s.id)).toArray();
   if (day !== el("day").value) return; // lumipat na ng araw habang naglo-load
+  // Graph: 7 araw hanggang sa napiling araw (o hanggang ngayon kung nasa loob nito). I-tap ang bar para lumipat ng araw.
+  const first = day >= daysFromNow(-6) ? daysFromNow(-6) : dateText(new Date(dayDate(day).getFullYear(), dayDate(day).getMonth(), dayDate(day).getDate() - 6));
+  salesPoints(first, 7).then(p => { if (day === el("day").value) drawSales(el("chart"), p, { selected: day, onPick: d => { if (d !== day) { el("day").value = d; load(); } } }); });
   const good = sales.filter(s => s.status !== "voided"), back = returns.filter(r => r.type === "return");
   const total = sum(good, s => s.total), refunds = sum(back, r => r.refund);
   const stat = (k, v) => make("div", {}, make("small", { textContent: k }), make("b", { textContent: v }));

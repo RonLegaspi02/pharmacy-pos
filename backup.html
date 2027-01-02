@@ -8,7 +8,7 @@
   <link rel="manifest" href="./manifest.json"><link rel="stylesheet" href="./style.css">
 </head>
 <body>
-  <header><a href="./index.html">‹ Home</a><h1>Backup</h1><span id="net"></span></header>
+  <header><h1>Backup</h1><span id="net"></span></header>
   <main>
     <section class="card"><h2>Create a backup</h2>
       <p>Save the file to Files or iCloud Drive. Keep it private and do not upload it to GitHub: it includes senior and PWD names and ID numbers.</p>
@@ -20,7 +20,7 @@
   </main>
   <dialog id="confirm"><h2>Replace all data?</h2><p id="info"></p>
     <div class="row actions"><button id="no">Cancel</button><button class="danger" id="yes">Yes, replace</button></div></dialog>
-  <script src="./dexie.min.js"></script><script src="./db.js"></script><script src="./app.js"></script><script src="./lock.js"></script>
+  <script src="./dexie.min.js"></script><script src="./db.js"></script><script src="./app.js"></script><script src="./lock.js"></script><script src="./layout.js"></script>
   <script>
     const say = t => { el("msg").textContent = t; };
     const names = db.tables.map(t => t.name);

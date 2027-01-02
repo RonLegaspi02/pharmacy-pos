@@ -46,6 +46,8 @@ async function load() {
 
   // Benta kada araw (monthly)
   if (!isDay) {
+    const inMonth = new Date(start.getFullYear(), start.getMonth() + 1, 0).getDate();
+    salesPoints(key + "-01", inMonth).then(p => { if (mine === loadNo) drawSales(el("chart"), p, { onPick: d => { if (d <= today()) { el("day").value = d; setMode("day"); scrollTo(0, 0); } } }); });
     const dayOf = x => dateText(new Date(x.date)), saleDay = new Map(sales.map(s => [s.id, dayOf(s)]));
     const days = [...new Set([...sales, ...returns].map(dayOf))].sort();
     table("days", ["Date", "#Transactions", "#Net sales", "#Profit"], days.map(d => {

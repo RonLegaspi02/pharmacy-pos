@@ -8,7 +8,7 @@
   <link rel="manifest" href="./manifest.json"><link rel="stylesheet" href="./style.css">
 </head>
 <body>
-  <header><a href="./index.html">‹ Home</a><h1>Suppliers</h1><span id="net"></span></header>
+  <header><h1>Suppliers</h1><span id="net"></span></header>
   <main>
     <div class="row"><input id="search" type="search" placeholder="Search name, contact, phone, or email" aria-label="Search supplier">
       <button class="main" id="add">+ New supplier</button></div>
@@ -46,6 +46,6 @@
 
   <dialog id="deleteDlg"><h2>Delete supplier?</h2><p id="deleteInfo"></p><p class="error"></p>
     <div class="row actions"><button type="button" data-close>Cancel</button><button class="danger" id="deleteYes">Yes, delete</button></div></dialog>
-  <script src="./dexie.min.js"></script><script src="./db.js"></script><script src="./app.js"></script><script src="./lock.js"></script><script src="./suppliers.js"></script>
+  <script src="./dexie.min.js"></script><script src="./db.js"></script><script src="./app.js"></script><script src="./lock.js"></script><script src="./layout.js"></script><script src="./suppliers.js"></script>
 </body>
 </html>

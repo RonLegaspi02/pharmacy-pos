@@ -12,51 +12,35 @@
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-  <header><h1><img src="./logo.png" alt="Mar N Tess Pharmacy" width="960" height="252"></h1><button id="who" data-manager></button><b id="whoStaff"></b><span id="net"></span></header>
+  <header><h1>Dashboard</h1><span id="net"></span></header>
   <main>
-    <nav class="menu">
-      <a class="forStaff" href="./pos.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>POS</a>
-      <a class="forManager" href="./sales.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/></svg>Sales</a>
-      <a href="./inventory.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>Inventory</a>
-      <a href="./reports.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>Reports</a>
-      <a href="./purchase-orders.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4M12 16h4M8 11h.01M8 16h.01"/></svg>Purchase orders</a>
-      <a href="./suppliers.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/><path d="M9 9v.01M9 12v.01M9 15v.01M9 18v.01"/></svg>Suppliers</a>
-      <a data-manager href="./backup.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>Backup</a>
-    </nav>
-    <section class="card"><h2>Stock today</h2><div id="summary">Loading...</div><p id="review" hidden><a href="./inventory.html#pending"></a></p></section>
-    <section class="card"><h2>App status</h2>
-      <p id="installed"></p><p id="ready">⏳ Preparing offline mode...</p><p id="lastBackup" data-manager></p><p id="staffPinNote" data-manager></p>
-      <div class="row"><button class="main" id="switchUser" data-manager>Switch to Staff</button><button id="lockNow">Lock</button><button id="changePin" data-manager>Change manager PIN</button><button id="staffPin" data-manager>Set staff PIN</button></div>
-    </section>
+    <div class="tiles" id="summary"></div>
+    <p id="review" hidden><a href="./inventory.html#pending"></a></p>
+    <section class="card"><div class="line chartHead"><h2>Sales</h2><div class="row" id="range"><button data-r="7" aria-pressed="true">7 days</button><button data-r="30" aria-pressed="false">30 days</button><button data-r="12" aria-pressed="false">12 months</button></div></div>
+      <div id="chart"></div></section>
   </main>
-  <script src="./dexie.min.js"></script><script src="./db.js"></script><script src="./app.js"></script><script src="./lock.js"></script>
+  <script src="./dexie.min.js"></script><script src="./db.js"></script><script src="./app.js"></script><script src="./lock.js"></script><script src="./layout.js"></script><script src="./chart.js"></script>
   <script>
-    el("lockNow").onclick = () => Lock.lock();
-    el("who").textContent = "Manager ⇄";
-    el("who").setAttribute("aria-label", "Manager. Switch to Staff");
-    el("whoStaff").textContent = isManager() ? "" : "Staff";
-    el("who").onclick = el("switchUser").onclick = () => Lock.switchUser();
-    const staffNote = async () => { el("staffPinNote").textContent = await db.settings.get("staffPin") ? "✅ Staff PIN is set" : "⚠️ No staff PIN yet. Tap “Set staff PIN” so the staff can log in."; };
-    staffNote();
-    el("staffPin").onclick = () => Lock.setStaff(staffNote);
-    el("changePin").onclick = () => Lock.change();
-    const installed = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
-    el("installed").textContent = installed ? "✅ Opened from the Home Screen"
-      : "⚠️ You are in a browser. Open this in Safari, tap Share, then Add to Home Screen. Data saved here is separate from the Home Screen app.";
-    offlineReady.then(() => { el("ready").textContent = "✅ Ready to work offline"; })
-      .catch(e => { el("ready").textContent = "❌ Offline mode failed: " + e.message; });
+    async function showChart(r) {
+      for (const b of el("range").children) b.setAttribute("aria-pressed", b.dataset.r === r);
+      const now = new Date();
+      const points = r === "12" ? await salesPoints(dateText(new Date(now.getFullYear(), now.getMonth() - 11, 1)), 12, "month") : await salesPoints(daysFromNow(1 - r), Number(r));
+      if (el("range").querySelector("[aria-pressed=true]").dataset.r === r) drawSales(el("chart"), points);
+    }
+    el("range").onclick = e => { if (e.target.dataset.r) showChart(e.target.dataset.r); };
     (async () => {
-      const list = await loadInventory();
+      const [list, [day]] = await Promise.all([loadInventory(), salesPoints(today(), 1)]);
+      const tile = (href, ic, value, label, tone = "") => make("a", { href, className: "tile " + tone }, icon(ic), make("b", { textContent: value }), make("small", { textContent: label }));
+      const count = k => list.filter(p => p[k]).length;
       el("summary").replaceChildren(
-        make("span", { className: "tag", textContent: `${list.length} products` }),
-        make("span", { className: "tag warn", textContent: `${list.filter(p => p.low).length} low stock` }),
-        make("span", { className: "tag warn", textContent: `${list.filter(p => p.near).length} expiring soon` }),
-        make("span", { className: "tag bad", textContent: `${list.filter(p => p.expired).length} with expired stock` }));
+        tile("./sales.html", "receipt", pesoSigned(day.value), `Sales today · ${day.count} made`),
+        tile("./inventory.html#low", "box", count("low"), "Low stock", count("low") ? "warn" : ""),
+        tile("./inventory.html#near", "box", count("near"), "Expiring soon", count("near") ? "warn" : ""),
+        tile("./inventory.html#expired", "box", count("expired"), "Expired", count("expired") ? "bad" : ""));
       const waiting = list.reduce((n, p) => n + p.pending, 0);
       el("review").hidden = !waiting;
       el("review").firstChild.textContent = `${waiting} delivery item(s) need a cost and price ›`;
-      const last = await db.settings.get("lastBackup");
-      el("lastBackup").textContent = last ? "Last backup: " + new Date(last.value).toLocaleString("en-PH") : "⚠️ No backup yet";
+      await showChart("7");
     })().catch(e => { el("summary").textContent = "❌ Could not open the database: " + e.message; });
   </script>
 </body>

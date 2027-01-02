@@ -5,7 +5,12 @@ function make(tag, props = {}, ...kids) {
   e.append(...kids.filter(k => k !== null && k !== undefined));
   return e;
 }
-function showNetwork() { if (el("net")) el("net").textContent = navigator.onLine ? "Online" : "Offline"; }
+function showNetwork() { // maliit na icon lang: may internet o wala (gumagana ang app kahit wala)
+  const n = el("net"), on = navigator.onLine;
+  if (!n) return;
+  n.innerHTML = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.6a10 10 0 0 1 14 0M8.5 16.1a5 5 0 0 1 7 0M2 8.8a15 15 0 0 1 20 0M12 20h.01"/>${on ? "" : '<path d="m3 3 18 18"/>'}</svg>`;
+  n.className = on ? "on" : ""; n.title = on ? "Online" : "Offline"; n.setAttribute("role", "img"); n.setAttribute("aria-label", n.title);
+}
 addEventListener("online", showNetwork);
 addEventListener("offline", showNetwork);
 showNetwork();
