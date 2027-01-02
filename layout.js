@@ -18,17 +18,18 @@ const icon = n => { const t = document.createElement("template"); t.innerHTML = 
 
 (() => {
   const here = location.pathname.split("/").pop() || "index.html", manager = isManager();
-  const pages = [["index.html", "home", "Dashboard"], ["pos.html", "cart", "POS"], ["sales.html", "receipt", "Sales"], ["inventory.html", "box", "Inventory"], ["reports.html", "chart", "Reports"],
-    ["purchase-orders.html", "clipboard", "Purchase orders"], ["suppliers.html", "building", "Suppliers"], ...(manager ? [["backup.html", "database", "Backup"]] : [])];
-  const link = ([file, ic, text]) => { const a = make("a", { href: "./" + file }, icon(ic), text); if (file === here) a.setAttribute("aria-current", "page"); return a; };
+  const groups = [["", ["index.html", "home", "Dashboard"], ["pos.html", "cart", "POS"]], ["Stock", ["inventory.html", "box", "Inventory"]],
+    ["Buying", ["purchase-orders.html", "clipboard", "Purchase orders"], ["suppliers.html", "building", "Suppliers"]],
+    ["Selling", ["sales.html", "receipt", "Sales"], ["reports.html", "chart", "Reports"]], ["Shop", ...(manager ? [["backup.html", "database", "Backup"]] : [])]];
+  const link = ([file, ic, text]) => { const a = make("a", { href: "./" + file }, icon(ic), text); if (file === here) a.setAttribute("aria-current", "page"); if (file === "pos.html") a.className = "register"; return a; };
   const tool = (id, ic, text, fn) => make("button", { id, type: "button", onclick: () => { toggle(false); fn(); } }, icon(ic), text);
 
   const close = make("button", { type: "button", className: "navClose", onclick: () => toggle(false) }, icon("x")); close.setAttribute("aria-label", "Close menu");
   const side = make("aside", { className: "sidebar", id: "sidebar" },
     make("a", { className: "brand", href: "./index.html" }, make("img", { src: "./icon-180.png", alt: "" }), make("span", {}, make("small", { textContent: "Mar N Tess" }), "Pharmacy")), close,
-    make("nav", {}, ...pages.map(link), make("hr"), tool("openSettings", "settings", "Settings", () => openSettings()),
+    make("nav", {}, ...groups.flatMap(([name, ...pages]) => [...(name ? [make("h3", { textContent: name })] : []), ...pages.map(link)]), tool("openSettings", "settings", "Settings", () => openSettings()),
       manager ? tool("switchUser", "user", "Switch to Staff", () => Lock.switchUser()) : null),
-    make("p", { className: "whoRow" }, icon("user"), make("span", {}, make("b", { id: "who", textContent: roleName(Lock.role()) }), make("small", { textContent: "Logged in" })), tool("lockNow", "logout", "Log out", () => Lock.lock())));
+    make("div", { className: "whoRow" }, make("span", {}, make("b", { id: "who", textContent: roleName(Lock.role()) }), make("small", { textContent: "Logged in" })), tool("lockNow", "logout", "Log out", () => Lock.lock())));
   const shade = make("div", { className: "shade", hidden: true, onclick: () => toggle(false) });
   const burger = make("button", { type: "button", className: "burger", id: "menuBtn", onclick: () => toggle(true) }, icon("menu"));
   burger.setAttribute("aria-label", "Open menu"); burger.setAttribute("aria-controls", "sidebar"); burger.setAttribute("aria-expanded", "false");

@@ -8,16 +8,16 @@
   <link rel="manifest" href="./manifest.json"><link rel="stylesheet" href="./style.css">
 </head>
 <body>
-  <header><h1>Inventory</h1><span id="net"></span></header>
+  <header><h1>Inventory</h1><span id="net"></span><div class="pageActions"><button id="importBtn">Import list</button><button class="main" id="add">+ New medicine</button></div></header>
   <main>
-    <div class="row"><input id="search" type="search" placeholder="Search medicine or category" aria-label="Search medicine">
-      <button id="importBtn">Import list</button><button class="main" id="add">+ New medicine</button><input type="file" id="importFile" accept=".json,application/json" hidden></div>
+    <section class="panel stockRows"><div class="toolbar"><div class="row"><input id="search" type="search" placeholder="Search medicine or category" aria-label="Search medicine"><input type="file" id="importFile" accept=".json,application/json" hidden></div>
     <p class="error" id="importError" role="alert"></p>
     <div class="row" id="filters" style="margin-top:12px">
       <button data-f="all" aria-pressed="true">All</button><button data-f="low" aria-pressed="false">Low stock</button>
       <button data-f="near" aria-pressed="false">Expiring soon</button><button data-f="expired" aria-pressed="false">Expired</button><button data-f="pending" hidden aria-pressed="false">To review</button>
-    </div>
-    <div id="list"></div>
+    </div></div>
+    <div class="listHead"><span>Medicine</span><span>On hand</span><span>Price</span></div>
+    <div id="list"></div></section>
   </main>
 
   <dialog id="productDlg"><form id="productForm" novalidate>

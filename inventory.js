@@ -52,7 +52,7 @@ function render() {
   el("list").replaceChildren(...shown.map(p => {
     const b = make("button", { className: "item" },
       make("span", {}, make("b", { textContent: productName(p) }), make("small", { textContent: p.category || "" }), ...tags(p)),
-      make("span", {}, make("b", { textContent: countText(p, p.stock) }), make("small", { textContent: p.price ? peso(p.price) + " / " + soldBy(p)[1] : "No price yet" })));
+      make("span", {}, make("b", { textContent: countText(p, p.stock) })), make("span", {}, make("span", { textContent: p.price ? peso(p.price) + " / " + soldBy(p)[1] : "No price yet" })));
     b.onclick = () => showDetail(p.id);
     return b;
   }));
