@@ -31,7 +31,7 @@ function renderProducts() {
   el("products").replaceChildren(...shown.map(p => {
     const left = p.stock - inCart(p.id);
     return make("button", { disabled: left < 1 || !p.price, onclick: () => add(p) },
-      make("b", { textContent: productName(p) }), make("small", { textContent: p.brand || "" }),
+      make("b", { textContent: productName(p) }),
       make("b", { textContent: p.price ? peso(p.price) : "No price" }),
       make("small", { textContent: (left > 0 ? `${left} left` : "Out of stock") + (p.rx ? " · Rx" : "") }));
   }));

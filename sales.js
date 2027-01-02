@@ -137,7 +137,9 @@ el("day").max = today();
 el("print").onclick = () => print();
 el("findForm").onsubmit = async e => {
   e.preventDefault();
-  const n = Number(el("slip").value.trim());
+  const text = el("slip").value.trim();
+  if (!text) { el("findError").textContent = ""; return load(); } // hindi required: blangko = ipakita lang ang benta ng araw
+  const n = Number(text);
   el("findError").textContent = Number.isInteger(n) && n > 0 && await openSale(n) ? "" : "No sale with that slip number.";
 };
 load().catch(e => { el("list").textContent = "❌ Could not open the database: " + e.message; });

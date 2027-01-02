@@ -32,6 +32,5 @@ function slipNodes(s, lines) {
     row("Subtotal", peso(s.subtotal)), s.discountType ? row(`${s.discountType} discount (20%)`, "−" + peso(s.discount)) : null,
     row("Total", peso(s.total), true), row("Cash", peso(s.cash)), row("Change", peso(s.change), true),
     s.discountType ? make("small", { textContent: `${s.discountType}: ${s.discountName} · ID ${s.discountId}` }) : null,
-    s.by ? make("small", { style: "display:block", textContent: "Served by: " + roleName(s.by) }) : null,
     make("hr"), make("p", { className: "center", textContent: "This is not an official receipt." })].filter(Boolean);
 }

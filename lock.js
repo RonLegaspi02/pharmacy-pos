@@ -129,6 +129,12 @@ const Lock = (() => {
     }, cancel);
   }
 
+  // Manager -> Staff: diretso (gagawa muna ng Staff PIN kung wala pa). Staff -> Manager: kailangan ang Manager PIN.
+  async function switchUser() {
+    if (pageRole === "manager") return await getStaff() ? open("staff") : setStaff(() => open("staff"));
+    if (await approve("Enter the manager PIN to switch to Manager.")) open("manager");
+  }
+
   async function lock() {
     root.classList.add("locked"); forget(); settle(false);
     try { (await getPin()) ? askPin() : create(false); }
@@ -148,7 +154,7 @@ const Lock = (() => {
     if (root.dataset.only === "manager" && pageRole !== "manager") location.replace("./index.html");
     else open(pageRole);
   } else lock();
-  return { lock, approve, setStaff, role: () => pageRole || "staff", change: () => screen("Change manager PIN", "Enter the current manager PIN first.", 4, async p => { await check(p, "pin"); create(true, "Choose a new 4-digit manager PIN. You will also get a new recovery code."); }, cancel) };
+  return { lock, switchUser, approve, setStaff, role: () => pageRole || "staff", change: () => screen("Change manager PIN", "Enter the current manager PIN first.", 4, async p => { await check(p, "pin"); create(true, "Choose a new 4-digit manager PIN. You will also get a new recovery code."); }, cancel) };
 })();
 const isManager = () => Lock.role() === "manager";
 const roleName = r => r === "manager" ? "Manager" : r === "staff" ? "Staff" : "";

@@ -50,7 +50,7 @@ function render() {
     words.every(w => [p.generic, p.brand, p.strength, p.form, p.category].join(" ").toLowerCase().includes(w)));
   el("list").replaceChildren(...shown.map(p => {
     const b = make("button", { className: "item" },
-      make("span", {}, make("b", { textContent: productName(p) }), make("small", { textContent: [p.brand, p.category].filter(Boolean).join(" · ") }), ...tags(p)),
+      make("span", {}, make("b", { textContent: productName(p) }), make("small", { textContent: p.category || "" }), ...tags(p)),
       make("span", {}, make("b", { textContent: `${p.stock} pieces` }), make("small", { textContent: p.price ? peso(p.price) + " / piece" : "No price yet" })));
     b.onclick = () => showDetail(p.id);
     return b;
@@ -117,7 +117,7 @@ linkPrice(sf, stockCost);
 function openStock(p, batch = null) {
   current = p; reviewing = batch;
   el("stockForm").reset();
-  el("stockName").textContent = [productName(p), p.brand].filter(Boolean).join(" · ");
+  el("stockName").textContent = productName(p);
   sf.unit.replaceChildren(make("option", { value: "piece", textContent: "Piece" }));
   if (p.perBanig) sf.unit.append(make("option", { value: "banig", textContent: `Blister pack (${p.perBanig} pieces)` }));
   if (p.perBox) sf.unit.append(make("option", { value: "box", textContent: `Box (${p.perBox} pieces)` }));
@@ -195,7 +195,7 @@ function showDetail(id) {
   const prices = p.price ? [`Piece ${peso(p.price)}`, p.perBanig && `Blister pack ${peso(unitPrice(p, "banig"))}`, p.perBox && `Box ${peso(unitPrice(p, "box"))}`].filter(Boolean).join(" · ") : "No price yet";
   box.replaceChildren(...[
     make("h2", { textContent: productName(p) }),
-    make("p", { className: "muted", textContent: [p.brand, p.category].filter(Boolean).join(" · ") }),
+    make("p", { className: "muted", textContent: p.category || "" }),
     make("div", {}, ...tags(p)),
     make("p", {}, make("b", { textContent: `${p.stock} pieces available to sell` })),
     make("p", { textContent: prices }),

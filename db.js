@@ -44,7 +44,8 @@ const daysFromNow = n => { const d = new Date(); d.setDate(d.getDate() + n); ret
 const endOfMonth = ym => { const [y, m] = ym.split("-").map(Number); return dateText(new Date(y, m, 0)); };
 const round2 = n => Math.round((n + Number.EPSILON) * 100) / 100;
 const peso = n => "₱" + Number(n || 0).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const productName = p => [p.generic, p.strength, p.form].filter(Boolean).join(" ");
+// Halimbawa: Omeprazole (Inhibita) 40mg Tablet
+const productName = p => [p.generic, p.brand && `(${p.brand})`, p.strength, p.form].filter(Boolean).join(" ");
 const unitPrice = (p, unit) =>
   unit === "box" ? (p.priceBox || round2(p.price * p.perBox)) :
   unit === "banig" ? (p.priceBanig || round2(p.price * p.perBanig)) : p.price;

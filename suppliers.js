@@ -5,7 +5,7 @@ const NAME_OK = /^\p{L}[\p{L} .'-]*$/u, EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const sf = el("supplierForm").elements, pf = el("priceForm").elements;
 const dateOnly = d => new Date(d).toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric" });
 const productById = id => products.find(p => p.id === id);
-const fullName = p => [productName(p), p.brand].filter(Boolean).join(" · ");
+const fullName = productName;
 
 document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => b.closest("dialog").close());
 el("search").oninput = render;

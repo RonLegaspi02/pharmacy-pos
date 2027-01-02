@@ -6,7 +6,7 @@ const dateOnly = d => new Date(d.length === 10 ? d + "T00:00" : d).toLocaleDateS
 const productById = id => products.find(p => p.id === id);
 const supplierById = id => suppliers.find(s => s.id === id);
 const supplierName = po => (supplierById(po.supplierId) || {}).name || po.supplier;
-const medName = id => { const p = productById(id); return p ? [productName(p), p.brand].filter(Boolean).join(" · ") : "Deleted medicine"; };
+const medName = id => { const p = productById(id); return p ? productName(p) : "Deleted medicine"; };
 const unitSize = (p, unit) => unit === "box" ? p.perBox : unit === "banig" ? p.perBanig : 1;
 const statusTag = po => make("span", { className: "tag " + PO_STATUS[po.status][0], textContent: PO_STATUS[po.status][1] });
 const receivedOf = (po, pid) => po.deliveries.reduce((n, d) => n + d.items.filter(i => i.productId === pid).reduce((m, i) => m + i.pieces, 0), 0);
@@ -53,12 +53,12 @@ function render() {
   el("list").replaceChildren(...shown.map(o => {
     const b = make("button", { className: "item" },
       make("span", {}, make("b", { textContent: `${poNo(o.id)} · ${supplierName(o)}` }),
-        make("small", { textContent: `Ordered ${dateOnly(o.date)}${o.deliverBy ? " · Deliver by " + dateOnly(o.deliverBy) : ""}` }), statusTag(o)),
+        make("small", { textContent: `Ordered ${dateOnly(o.date)}` }), statusTag(o)),
       make("span", {}, make("b", { textContent: peso(o.total) }), make("small", { textContent: `${o.items.length} item(s)` })));
     b.onclick = () => showDetail(o.id);
     return b;
   }));
-  if (!shown.length) el("list").append(make("p", { className: "card", textContent: orders.length ? "No purchase orders match." : isManager() ? "No purchase orders yet. Tap “+ New purchase order” to start." : "No purchase orders yet." }));
+  if (!shown.length) el("list").append(make("p", { className: "card", textContent: orders.length ? "No purchase orders match." : "No purchase orders yet. Tap “+ New purchase order” to start." }));
 }
 
 // ---------- Gumawa o mag-edit ng PO ----------
@@ -76,7 +76,6 @@ function openPO(po, supplierId) {
     ...suppliers.filter(s => !s.archived || s.id === keep).map(s => make("option", { value: s.id, textContent: s.name })));
   pf.supplier.value = keep || supplierId || "";
   pf.date.value = po ? po.date : today();
-  pf.deliverBy.value = po ? po.deliverBy || "" : "";
   el("lines").replaceChildren();
   supplierChanged();
   for (const i of po ? po.items : [null]) addLine(i);
@@ -136,11 +135,9 @@ function updateLine(tr) {
 function update() { el("poTotal").textContent = peso(round2([...el("lines").children].reduce((n, tr) => n + updateLine(tr), 0))); }
 
 onSubmit(el("poForm"), async () => {
-  if (!isManager()) throw new Error("Only the manager can make purchase orders.");
   const s = supplierById(Number(pf.supplier.value));
   if (!s) throw new Error("Choose a supplier.");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(pf.date.value)) throw new Error("Enter the order date.");
-  if (pf.deliverBy.value && pf.deliverBy.value < pf.date.value) throw new Error("“Deliver by” cannot be before the order date.");
   const rows = [...el("lines").children].filter(tr => tr.querySelector(".med").value || tr.querySelector(".qty").value.trim());
   if (!rows.length) throw new Error("Add at least one item.");
   const items = [], seen = new Set();
@@ -154,7 +151,7 @@ onSubmit(el("poForm"), async () => {
     const perUnit = unitSize(p, unit), unitCost = supplierCost(sp, p, unit);
     items.push({ productId: pid, unit, unitQty: qty, perUnit, pieces: qty * perUnit, unitCost, subtotal: round2(qty * unitCost) });
   });
-  const d = { supplierId: s.id, supplier: s.name, date: pf.date.value, deliverBy: pf.deliverBy.value, items, total: round2(items.reduce((n, i) => n + i.subtotal, 0)), updated: new Date().toISOString() };
+  const d = { supplierId: s.id, supplier: s.name, date: pf.date.value, items, total: round2(items.reduce((n, i) => n + i.subtotal, 0)), updated: new Date().toISOString() };
   let id;
   if (editing) {
     id = editing.id;
@@ -191,7 +188,6 @@ function showDetail(id) {
       info("Contact", [s.contact, s.phone, s.email].filter(Boolean).join(" · ")),
       s.address ? info("Address", s.address) : null,
       info("Order date", dateOnly(po.date)),
-      info("Deliver by", po.deliverBy && dateOnly(po.deliverBy)),
       info("Made by", `${roleName(po.by)} on ${new Date(po.created).toLocaleString("en-PH")}`))),
 
     make("h3", { textContent: "Items" }),
@@ -222,7 +218,7 @@ function showDetail(id) {
     make("div", { className: "row actions" },
       manager && editable(po) ? btn("Cancel order", "danger", cancelPO) : null, make("span", { style: "flex:1" }),
       btn("Print", "", () => print()),
-      manager && editable(po) ? btn("Edit", "", go(() => openPO(po))) : null,
+      editable(po) ? btn("Edit", "", go(() => openPO(po))) : null,
       btn("Close", "", () => el("detailDlg").close()),
       poOpen(po) ? btn("Receive delivery", "main", go(() => openReceive(po))) : null)].filter(Boolean));
   if (!el("detailDlg").open) el("detailDlg").showModal();
@@ -319,7 +315,7 @@ function fromHash() {
   history.replaceState(null, "", location.pathname);
   document.querySelectorAll("dialog[open]:not(.lock)").forEach(d => d.close());
   if (key === "po") showDetail(Number(val));
-  else if (isManager()) openPO(null, Number(val));
+  else openPO(null, Number(val));
 }
 addEventListener("hashchange", () => refresh().then(fromHash));
 refresh().then(fromHash).catch(e => { el("list").textContent = "❌ Could not open the database: " + e.message; });

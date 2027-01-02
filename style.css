@@ -142,3 +142,8 @@ html[data-role=staff] .menu a.forStaff, html[data-role=manager] .menu a.forManag
   .menu a:hover { transform: translateY(-2px); }
 }
 .menu a { font-size: 18px; padding: 10px 8px; }
+#who { padding: 6px 12px; color: #b90310; border-color: #ecc4c0; white-space: nowrap; }
+/* iPhone/iPad: huwag lumampas sa kahon ang mga petsa */
+input[type=date], input[type=month] { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; }
+.grid > label { min-width: 0; }
+@media (max-width: 480px) { header { gap: 8px; } header h1 img { height: 40px; } #net { padding: 5px 10px; font-size: 14px; } }
