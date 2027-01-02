@@ -117,3 +117,28 @@ tfoot th { color: inherit; font-size: 17px; border-top: 2px solid #c3dccb; }
 @media print { .printonly { display: block; } .noprint { display: none !important; } }
 a.button { display: inline-flex; align-items: center; min-height: 40px; padding: 4px 14px; border-radius: 10px; border: 1px solid #8fb8a0; background: #fff; color: #17301f; font-weight: 600; text-decoration: none; }
 #receiveDlg th.num, #receiveDlg td.num { padding-right: 18px; }
+/* Mga button na kagaya ng sa coresci, sa kulay ng Mar N Tess */
+button, a.button { min-height: 44px; padding: 9px 16px; color: #0a7f49; border: 1px solid #b9d9c6; border-radius: 8px; cursor: pointer; transition: background .15s, border-color .15s, color .15s; }
+button.main { background: #0a7f49; border-color: #0a7f49; color: #fff; }
+button.danger { color: #b90310; border-color: #ecc4c0; }
+button.link { border: 0; background: none; text-decoration: underline; }
+button[aria-pressed=true] { color: #0a7f49; background: #e9f6ee; border-color: #0a7f49; box-shadow: inset 0 0 0 1px #0a7f49; }
+button:disabled { opacity: 1; color: #7f9487; background: #eef3f0; border-color: #d3e0d8; cursor: not-allowed; }
+button:focus-visible, a.button:focus-visible, .menu a:focus-visible { outline: 3px solid rgb(10 127 73 / .45); outline-offset: 2px; }
+button:not(:disabled):active, a.button:active { background: #dff0e5; } button.main:not(:disabled):active { background: #07613a; }
+.item, .products button { color: #17301f; border-color: #c3dccb; border-radius: 12px; box-shadow: 0 6px 24px rgb(10 60 35 / .07); }
+.keys button { border-radius: 12px; }
+.qtyBox { display: inline-flex; flex: none; border: 1px solid #b9d9c6; border-radius: 8px; overflow: hidden; background: #fff; }
+.cartItem .row .qtyBox button { border: 0; border-radius: 0; background: #f3faf6; font-size: 20px; padding: 6px 14px; }
+.cartItem .row .qtyBox input { width: 54px; border: 0; border-left: 1px solid #b9d9c6; border-right: 1px solid #b9d9c6; border-radius: 0; }
+.menu a { gap: 8px; border-top: 4px solid #b90310; border-radius: 12px; box-shadow: 0 6px 24px rgb(10 60 35 / .08); min-height: 112px; text-align: center; transition: transform .15s, border-color .15s; }
+html[data-role=staff] .menu a.forStaff, html[data-role=manager] .menu a.forManager { border-top-color: #b90310; }
+.menu a:active { transform: translateY(1px); }
+.icon { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+@media (hover: hover) {
+  button:not(:disabled):hover, a.button:hover { background: #e9f6ee; border-color: #8cc4a4; }
+  button.main:not(:disabled):hover { background: #07613a; border-color: #07613a; }
+  button.danger:not(:disabled):hover { background: #fdf1f1; border-color: #dc9a94; }
+  .menu a:hover { transform: translateY(-2px); }
+}
+.menu a { font-size: 18px; padding: 10px 8px; }

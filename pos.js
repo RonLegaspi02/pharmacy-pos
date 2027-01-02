@@ -74,7 +74,7 @@ function renderCart() {
     return make("div", { className: "cartItem" },
       make("div", { className: "line" }, make("span", {}, make("b", { textContent: name }), make("br"),
         make("small", { textContent: `${peso(unitPrice(p, l.unit))} / ${UNIT_NAMES[l.unit].toLowerCase()}` }), p.rx ? make("span", { className: "tag warn", style: "margin-left:8px", textContent: "Check prescription" }) : null), make("b", { textContent: peso(lineTotal(l)) })),
-      make("div", { className: "row" }, btn("−", "Remove one", () => l.qty > 1 ? setQty(l, l.qty - 1) : remove(l)), qty, btn("+", "Add one", () => setQty(l, l.qty + 1)), unit, btn("✕", "Remove", () => remove(l))));
+      make("div", { className: "row" }, make("span", { className: "qtyBox" }, btn("−", "Remove one", () => l.qty > 1 ? setQty(l, l.qty - 1) : remove(l)), qty, btn("+", "Add one", () => setQty(l, l.qty + 1))), unit, btn("✕", "Remove", () => remove(l))));
   }));
   if (!cart.length) el("lines").append(make("p", { className: "muted", textContent: "Tap a medicine to add it." }));
   el("pay").hidden = el("clear").hidden = !cart.length;
