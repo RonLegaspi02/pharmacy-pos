@@ -201,3 +201,4 @@ header { justify-content: flex-start; }
 #lockNow .icon { width: 18px; height: 18px; } #lockNow:hover, #lockNow:active { background: rgb(255 255 255 / .2) !important; border-color: #fff; }
 .whoRow { gap: 10px; padding: 12px 12px 12px 18px; }
 @media (max-height: 820px) { .sidebar nav a, .sidebar nav button { min-height: 40px; padding-top: 7px; padding-bottom: 7px; } .sidebar hr { margin: 5px 0; } .brand { padding: 12px 18px; } }
+#pdfPaper p { margin: 4px 0; } #pdfPaper table { margin-top: 12px; }

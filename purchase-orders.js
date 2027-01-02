@@ -217,12 +217,63 @@ function showDetail(id) {
 
     make("div", { className: "row actions" },
       editable(po) ? btn("Cancel order", "danger", cancelPO) : null, make("span", { style: "flex:1" }),
-      btn("Print", "", () => print()),
+      btn("View / Send PDF", "", () => openPdf(po)),
       editable(po) ? btn("Edit", "", go(() => openPO(po))) : null,
       btn("Close", "", () => el("detailDlg").close()),
       poOpen(po) ? btn("Receive delivery", "main", go(() => openReceive(po))) : null)].filter(Boolean));
   if (!el("detailDlg").open) el("detailDlg").showModal();
 }
+
+// ---------- PDF para sa supplier: ang inorder lang, walang "received" ----------
+let pdfFile = null;
+const loadPdf = () => window.jspdf ? Promise.resolve() : new Promise((ok, no) => { const s = make("script", { src: "./jspdf.min.js" }); s.onload = ok; s.onerror = () => no(new Error("Could not load the PDF maker.")); document.head.append(s); });
+const unitOnly = i => i.unit === "piece" ? `${i.pieces} pieces` : qtyText(i);
+async function makePdf(po) {
+  await loadPdf();
+  const doc = new window.jspdf.jsPDF({ unit: "mm", format: "a4" }), s = supplierById(po.supplierId) || {}, L = 15, R = 195;
+  const money = n => "PHP " + Number(n).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); // walang peso sign ang font ng PDF
+  const text = (t, x, y, o = {}) => { doc.setFont("helvetica", o.bold ? "bold" : "normal"); doc.setFontSize(o.size || 10); doc.setTextColor(o.color || "#17301f"); doc.text(t, x, y, { align: o.align || "left" }); };
+  const img = new Image(); img.src = "./logo.png"; await img.decode();
+  doc.addImage(img, "PNG", L, 12, 64, 64 * img.naturalHeight / img.naturalWidth);
+  text("PURCHASE ORDER", R, 19, { bold: true, size: 16, color: "#0a7f49", align: "right" }); text(poNo(po), R, 26, { bold: true, size: 12, align: "right" });
+  doc.setDrawColor("#0a7f49").setLineWidth(.8).line(L, 33, R, 33); doc.setDrawColor("#b90310").setLineWidth(.5).line(L, 34.4, R, 34.4);
+  let y = 43;
+  for (const [k, v] of [["Supplier", supplierName(po)], ["Contact", [s.contact, s.phone, s.email].filter(Boolean).join(" / ")], ["Address", s.address], ["Order date", dateOnly(po.date)]]) if (v) {
+    const lines = doc.splitTextToSize(String(v).replace(/\n/g, ", "), 145); text(k, L, y, { color: "#4f6657" }); text(lines, L + 28, y, { bold: k === "Supplier" }); y += 6 * lines.length;
+  }
+  const head = () => { doc.setFillColor("#e9f6ee").rect(L, y - 5, R - L, 8, "F"); const h = { bold: true, size: 9, color: "#0a7f49" }; text("#", L + 2, y, h); text("Medicine", L + 10, y, h); text("Quantity", 131, y, { ...h, align: "right" }); text("Cost", 163, y, { ...h, align: "right" }); text("Subtotal", R - 2, y, { ...h, align: "right" }); y += 9; };
+  y += 5; head();
+  po.items.forEach((i, n) => {
+    const name = doc.setFont("helvetica", "normal").setFontSize(10).splitTextToSize(medName(i.productId), 78), q = doc.splitTextToSize(unitOnly(i), 34), h = Math.max(name.length, q.length, 2) * 4.6 + 2.5;
+    if (y + h > 275) { doc.addPage(); y = 20; head(); }
+    text(String(n + 1), L + 2, y); text(name, L + 10, y); text(q, 131, y, { align: "right" }); text([money(i.unitCost), "/ " + UNIT_NAMES[i.unit].toLowerCase()], 163, y, { align: "right" }); text(money(i.subtotal), R - 2, y, { align: "right" });
+    y += h; doc.setDrawColor("#dcebe1").setLineWidth(.2).line(L, y - 4.5, R, y - 4.5);
+  });
+  if (y > 265) { doc.addPage(); y = 20; }
+  text("Total", 131, y + 4, { bold: true, size: 12, align: "right" }); text(money(po.total), R - 2, y + 4, { bold: true, size: 12, color: "#b90310", align: "right" });
+  const pages = doc.getNumberOfPages(); for (let p = 1; p <= pages; p++) { doc.setPage(p); text(`Mar N Tess Pharmacy · ${poNo(po)} · Page ${p} of ${pages}`, 105, 288, { size: 8, color: "#4f6657", align: "center" }); }
+  const name = `${poNo(po)} ${supplierName(po)}`.replace(/[^\p{L}\p{N} _-]/gu, "").replace(/ +/g, " ").trim() + ".pdf";
+  return new File([doc.output("blob")], name, { type: "application/pdf" });
+}
+async function openPdf(po) {
+  const s = supplierById(po.supplierId) || {}, send = el("pdfSend"), cell = (t, n) => make("td", { className: n ? "num" : "", textContent: t }), th = (t, n) => make("th", { className: n ? "num" : "", textContent: t });
+  const line = (k, v) => v ? make("p", {}, make("small", { textContent: k + ": " }), v) : null;
+  el("pdfPaper").replaceChildren(...[make("img", { src: "./logo.png", alt: "Mar N Tess Pharmacy", className: "sliplogo" }), make("h2", { textContent: "Purchase order " + poNo(po) }),
+    line("Supplier", supplierName(po)), line("Contact", [s.contact, s.phone, s.email].filter(Boolean).join(" / ")), line("Address", s.address), line("Order date", dateOnly(po.date)),
+    make("div", { className: "scroll" }, make("table", {}, make("thead", {}, make("tr", {}, th("Medicine"), th("Quantity", 1), th("Cost", 1), th("Subtotal", 1))),
+      make("tbody", {}, ...po.items.map(i => make("tr", {}, cell(medName(i.productId)), cell(unitOnly(i), 1), cell(`${peso(i.unitCost)} / ${UNIT_NAMES[i.unit].toLowerCase()}`, 1), cell(peso(i.subtotal), 1)))),
+      make("tfoot", {}, make("tr", {}, make("th", { colSpan: 3, textContent: `Total (${po.items.length} item${po.items.length === 1 ? "" : "s"})` }), make("th", { className: "num", textContent: peso(po.total) })))))].filter(Boolean));
+  el("pdfError").textContent = ""; pdfFile = null; send.disabled = true; send.textContent = "Preparing PDF...";
+  el("pdfDlg").showModal(); el("pdfDlg").scrollTop = 0;
+  try { const f = await makePdf(po); if (current !== po) return; pdfFile = f; send.disabled = false; send.textContent = "Send PDF"; } catch (e) { el("pdfError").textContent = e.message; send.textContent = "Send PDF"; }
+}
+el("pdfSend").onclick = async () => {
+  try {
+    if (navigator.maxTouchPoints > 0 && navigator.canShare && navigator.canShare({ files: [pdfFile] })) return await navigator.share({ files: [pdfFile] });
+    const url = URL.createObjectURL(pdfFile), a = make("a", { href: url, download: pdfFile.name });
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+  } catch (e) { if (e.name !== "AbortError") el("pdfError").textContent = e.message; }
+};
 
 async function cancelPO() {
   const po = current;
