@@ -5,6 +5,43 @@ function make(tag, props = {}, ...kids) {
   e.append(...kids.filter(k => k !== null && k !== undefined));
   return e;
 }
+// Ginagawang nase-search ang isang <select>. Ang select pa rin ang may hawak ng value; tawagin ang refreshSearch() kapag binago ito ng code.
+function searchable(select, label) {
+  const input = make("input", { type: "search", autocomplete: "off", placeholder: "Search medicine" }), list = make("div", { className: "pickList", hidden: true });
+  const box = make("div", { className: "pick" });
+  select.before(box); box.append(input, list, select);
+  select.tabIndex = -1; select.setAttribute("aria-hidden", "true"); input.setAttribute("aria-label", label); input.setAttribute("role", "combobox"); input.setAttribute("aria-expanded", "false"); list.setAttribute("role", "listbox");
+  let at = 0;
+  const chosen = () => { const o = select.selectedOptions[0]; return o && o.value ? o.textContent : ""; };
+  const mark = () => [...list.children].forEach((b, i) => { b.setAttribute("aria-selected", i === at); if (i === at) b.scrollIntoView({ block: "nearest" }); });
+  const close = () => { list.hidden = true; input.setAttribute("aria-expanded", "false"); input.value = chosen(); };
+  const pick = o => { select.value = o.value; close(); select.dispatchEvent(new Event("change", { bubbles: true })); };
+  function show(all) {
+    const words = all ? [] : input.value.toLowerCase().split(/\s+/).filter(Boolean), options = [...select.options].filter(o => o.value);
+    const found = options.filter(o => words.every(w => o.textContent.toLowerCase().includes(w)));
+    list.replaceChildren(...found.map(o => { const b = make("div", { textContent: o.textContent, onclick: e => { e.preventDefault(); pick(o); } }); b.option = o; b.setAttribute("role", "option"); return b; }));
+    if (!found.length) list.append(make("p", { textContent: options.length ? "No results found." : select.options.length ? select.options[0].textContent : "" }));
+    at = all ? Math.max(0, found.findIndex(o => o.selected)) : 0;
+    list.hidden = false; input.setAttribute("aria-expanded", "true"); if (found.length) mark();
+  }
+  list.onmousedown = e => e.preventDefault(); // huwag mawala ang focus habang pumipili
+  input.onfocus = () => { input.select(); show(true); };
+  input.onclick = () => { if (list.hidden) show(true); };
+  input.oninput = e => { e.stopPropagation(); show(false); };
+  input.onchange = e => e.stopPropagation();
+  input.onblur = () => {
+    if (!input.value.trim() && select.value && !select.disabled) { select.value = ""; select.dispatchEvent(new Event("change", { bubbles: true })); }
+    close();
+  };
+  input.onkeydown = e => {
+    const n = list.querySelectorAll("[role=option]").length;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (list.hidden) show(true); else if (n) { at = (at + (e.key === "ArrowDown" ? 1 : n - 1)) % n; mark(); } }
+    else if (e.key === "Enter" && !list.hidden) { e.preventDefault(); if (n) pick(list.children[at].option); }
+    else if (e.key === "Escape" && !list.hidden) { e.preventDefault(); e.stopPropagation(); close(); }
+  };
+  select.refreshSearch = () => { input.disabled = select.disabled; if (document.activeElement !== input) close(); };
+  select.refreshSearch();
+}
 function showNetwork() { // maliit na icon lang: may internet o wala (gumagana ang app kahit wala)
   const n = el("net"), on = navigator.onLine;
   if (!n) return;

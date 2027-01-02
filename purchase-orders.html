@@ -19,8 +19,8 @@
   <dialog id="poDlg" class="lg"><form id="poForm" novalidate>
     <h2 id="poTitle"></h2>
     <div class="grid">
-      <label>Supplier *<select name="supplier"></select></label>
-      <label>Order date *<input name="date" type="date"></label>
+      <label>Supplier<select name="supplier"></select></label>
+      <label>Order date<input name="date" type="date"></label>
     </div>
     <p class="muted" id="supplierInfo"></p>
     <h3>Items</h3>
@@ -43,7 +43,7 @@
   <dialog id="receiveDlg" class="lg"><form id="receiveForm" novalidate>
     <h2>Receive delivery</h2><p class="muted" id="receiveInfo"></p>
     <div class="scroll"><table class="poItems">
-      <thead><tr><th>Medicine</th><th class="num">Still to receive</th><th>Pieces received</th><th>Expiry *</th><th id="priceHead">Selling price / piece *</th></tr></thead>
+      <thead><tr><th>Medicine</th><th class="num">Still to receive</th><th>Pieces received</th><th>Expiry</th><th id="priceHead">Selling price / piece</th></tr></thead>
       <tbody id="receiveLines"></tbody>
     </table></div>
     <p class="muted">Enter 0 for items that did not come. They stay on the order until they arrive.</p>

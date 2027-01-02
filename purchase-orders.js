@@ -98,6 +98,7 @@ function fillMeds(tr) {
   sel.replaceChildren(make("option", { value: "", textContent: pf.supplier.value ? "Choose a medicine" : "Choose a supplier first" }),
     ...list.map(({ p }) => make("option", { value: p.id, textContent: medName(p.id) })));
   sel.value = list.some(x => String(x.p.id) === keep) ? keep : "";
+  if (sel.refreshSearch) sel.refreshSearch();
 }
 function addLine(item) {
   const med = make("select", { className: "med" }), unit = make("select", { className: "unit" });
@@ -106,12 +107,13 @@ function addLine(item) {
   const tr = make("tr", {}, make("td", {}, med), make("td", {}, unit), make("td", {}, qty),
     make("td", { className: "num nowrap price" }), make("td", { className: "num nowrap" }, make("span", { className: "sub" }), make("small", { className: "pcs", style: "display:block" })),
     make("td", {}, make("button", { type: "button", textContent: "Remove", onclick: () => {
-      if (el("lines").children.length > 1) tr.remove(); else { med.value = ""; qty.value = ""; }
+      if (el("lines").children.length > 1) tr.remove(); else { med.value = ""; med.refreshSearch(); qty.value = ""; }
       update();
     } })));
+  searchable(med, "Medicine");
   el("lines").append(tr);
   fillMeds(tr);
-  if (item) { med.value = item.productId; updateLine(tr); unit.value = item.unit; }
+  if (item) { med.value = item.productId; med.refreshSearch(); updateLine(tr); unit.value = item.unit; }
 }
 el("addLine").onclick = () => { addLine(null); update(); };
 el("lines").oninput = el("lines").onchange = update;
@@ -137,7 +139,7 @@ function update() { el("poTotal").textContent = peso(round2([...el("lines").chil
 onSubmit(el("poForm"), async () => {
   const s = supplierById(Number(pf.supplier.value));
   if (!s) throw new Error("Choose a supplier.");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(pf.date.value)) throw new Error("Enter the order date.");
+  if (!pf.date.value) pf.date.value = today();
   const rows = [...el("lines").children].filter(tr => tr.querySelector(".med").value || tr.querySelector(".qty").value.trim());
   if (!rows.length) throw new Error("Add at least one item.");
   const items = [], seen = new Set();
@@ -319,7 +321,7 @@ onSubmit(el("receiveForm"), async () => {
     const expiry = endOfMonth(exp);
     if (expiry < today()) throw new Error(name + ": that expiry has already passed. Please check it.");
     const sell = tr.querySelector(".sell"), price = sell ? num(sell.value) : null;
-    if (sell && !(Number.isFinite(price) && price > 0)) throw new Error(name + ": enter the selling price per piece.");
+    if (price !== null && !(Number.isFinite(price) && price > 0)) throw new Error(name + ": enter a valid selling price.");
     lines.push({ pid, n, expiry, price });
   }
   if (!lines.length) throw new Error("Enter the pieces that arrived for at least one item.");

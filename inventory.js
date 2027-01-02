@@ -134,8 +134,7 @@ el("add").onclick = () => openProduct(null);
 onSubmit(el("productForm"), async () => {
   const d = {};
   for (const k of ["generic", "brand", "strength", "form", "category", "description"]) d[k] = pf[k].value.trim();
-  if (!d.generic) throw new Error("Enter the generic name.");
-  if (!d.form) throw new Error("Choose the form.");
+  if (!d.generic && !d.brand) throw new Error("Enter the generic name or the brand name.");
   if (d.form === "none") d.form = "";
   d.soldBy = pf.soldBy.value;
   d.rx = pf.rx.value === "1";
@@ -226,18 +225,20 @@ onSubmit(el("stockForm"), async () => {
   if (expiry < today() && !(reviewing && reviewing.expiry === expiry)) throw new Error("That date has already passed. Please check it.");
   const id = current.id, supplierId = Number(sf.supplier.value) || null;
   const supplier = supplierId ? suppliers.find(s => s.id === supplierId).name : "";
-  if (cost === null || !isMoney(cost)) throw new Error("Enter the cost.");
-  if (!isMoney(price) || !price) throw new Error("Enter the selling price.");
-  const pieceCost = stockCost();
+  // Puwedeng blangko ang puhunan at presyo: lalabas ang stock sa "To review" hanggang malagyan ng puhunan.
+  const noCost = cost === null;
+  if (!noCost && !isMoney(cost)) throw new Error("Enter a valid cost price.");
+  if (price !== null && (!isMoney(price) || !price)) throw new Error("Enter a valid selling price.");
+  const pieceCost = noCost ? 0 : stockCost(), changes = { ...(noCost ? {} : { cost: pieceCost }), ...(price ? { price: round2(price) } : {}) };
   await db.transaction("rw", db.products, db.batches, db.saleItems, db.returns, async () => {
     if (reviewing) {
       const bid = reviewing.id;
-      await db.batches.update(bid, { cost: pieceCost, expiry, supplier, supplierId, pending: false });
+      await db.batches.update(bid, { cost: pieceCost, expiry, supplier, supplierId, pending: noCost });
       // Kung may nabenta na bago ang review, itama rin ang puhunan doon para tama ang profit.
       await db.saleItems.where("productId").equals(id).modify(i => { for (const b of i.batches) if (b.batchId === bid) b.cost = pieceCost; });
       await db.returns.toCollection().modify(r => { for (const i of r.items) for (const b of i.batches || []) if (b.batchId === bid) { i.cost += b.qty * (pieceCost - b.cost); b.cost = pieceCost; } });
-    } else await db.batches.add({ productId: id, expiry, qty: qty * unitSize(), received: qty * unitSize(), cost: pieceCost, supplier, supplierId, by: Lock.role(), added: new Date().toISOString() });
-    await db.products.update(id, { cost: pieceCost, price: round2(price) });
+    } else await db.batches.add({ productId: id, expiry, qty: qty * unitSize(), received: qty * unitSize(), cost: pieceCost, supplier, supplierId, ...(noCost ? { pending: true } : {}), by: Lock.role(), added: new Date().toISOString() });
+    if (Object.keys(changes).length) await db.products.update(id, changes);
   });
   el("stockDlg").close(); await refresh(); showDetail(id);
 });

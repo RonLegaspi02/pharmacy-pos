@@ -177,7 +177,7 @@ input[type=date], input[type=month] { -webkit-appearance: none; appearance: none
 @media print { #updateBar { display: none; } }
 
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: end; margin-top: 14px; } .two > label { min-width: 0; }
-.req { color: #c62828; font-style: normal; } .description { white-space: pre-wrap; }
+.description { white-space: pre-wrap; }
 #productForm > label { margin-top: 14px; }
 @media (max-width: 480px) { .two { gap: 12px 10px; } }
 
@@ -274,3 +274,11 @@ dialog #receipt { padding-top: 20px; } #receipt h2 { border: 0 !important; }
 #sorts button { min-height: 40px; margin: 0 -8px; padding: 6px 8px; border: 0; border-radius: 6px; background: none; box-shadow: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; white-space: nowrap; }
 #sorts button::after { content: "\2195"; display: inline-block; width: 1em; margin-left: 3px; text-align: center; opacity: .5; } #sorts button.on { color: #07613a; } #sorts button.on::after { opacity: 1; } #sorts button[data-dir=up]::after { content: "\2191"; } #sorts button[data-dir=down]::after { content: "\2193"; }
 @media (max-width: 600px) { #sorts { display: flex; flex-wrap: wrap; gap: 0 14px; } #sorts span, #sorts span:first-child { display: contents; } }
+/* Nase-search na pagpili ng gamot */
+.pick { position: relative; } .pick select { position: absolute; bottom: 0; left: 0; width: 1px; height: 1px; min-width: 0 !important; min-height: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+.pick > input { margin-top: 5px; } .poItems .pick { min-width: 260px; } .poItems .pick > input { margin-top: 0; }
+.pickList { margin-top: 6px; max-height: 250px; overflow-y: auto; border: 1px solid #ccd5d0; border-radius: 8px; background: #fff; } .pickList div, .pickList p { margin: 0; padding: 11px 14px; font-size: 15px; font-weight: 400; cursor: pointer; } .pickList p { color: var(--soft); cursor: default; }
+.pickList div + div { border-top: 1px solid #eef2f0; } .pickList div[aria-selected=true] { background: var(--tint); color: #07613a; } @media (hover: hover) { .pickList div:hover { background: #f0f4f2; } }
+.saveNote { margin: 10px 0 0; font-size: 14px; color: var(--soft); } .saveNote.good { color: var(--green); font-weight: 500; } .saveNote.bad { color: #b90310; font-weight: 500; }
+#contactFields .two { margin-top: 0; } #contactFields textarea { min-height: 44px; display: block; }
+[aria-invalid=true] { border-color: #b90310; }

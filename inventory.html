@@ -24,16 +24,16 @@
 
   <dialog id="productDlg"><form id="productForm" novalidate>
     <h2 id="productTitle"></h2>
-    <label><span>Generic name <i class="req">*</i></span><input name="generic" autocomplete="off"></label>
+    <label>Generic name<input name="generic" autocomplete="off"></label>
     <div class="two">
       <label>Brand name<input name="brand" autocomplete="off"></label>
       <label>Strength<input name="strength" placeholder="30mg/5mg" autocomplete="off"></label>
-      <label><span>Form <i class="req">*</i></span><select name="form"></select></label>
+      <label>Form<select name="form"></select></label>
       <label>Category<input name="category" list="cats" autocomplete="off"></label>
       <label>Cost price (₱)<input name="cost" inputmode="decimal" autocomplete="off"></label>
       <label>Selling price (₱)<input name="price" inputmode="decimal" autocomplete="off"></label>
-      <label><span>Sold by <i class="req">*</i></span><select name="soldBy"></select></label>
-      <label><span>Minimum stock <i class="req">*</i></span><input name="reorder" inputmode="numeric" autocomplete="off"></label>
+      <label>Sold by<select name="soldBy"></select></label>
+      <label>Minimum stock<input name="reorder" inputmode="numeric" autocomplete="off"></label>
       <label>Markup (%)<input name="markup" inputmode="decimal" autocomplete="off"></label>
       <label>Type<select name="rx"><option value="">OTC</option><option value="1">Rx (prescription)</option></select></label>
     </div>
@@ -58,15 +58,15 @@
     <h2 id="stockTitle"></h2><p class="muted" id="stockName"></p>
     <div class="grid">
       <label>Unit received<select name="unit"></select></label>
-      <label id="qtyRow">Quantity *<input name="qty" inputmode="numeric"></label>
-      <label>Cost per unit *<input name="cost" inputmode="decimal"></label>
-      <label>Expiry (month and year) *<input name="expiry" type="month"></label>
+      <label id="qtyRow">Quantity<input name="qty" inputmode="numeric"></label>
+      <label>Cost price (₱)<input name="cost" inputmode="decimal"></label>
+      <label>Expiry (month and year)<input name="expiry" type="month"></label>
       <label>Supplier<select name="supplier"></select></label>
     </div>
     <p class="muted" id="supplierNote"></p>
     <div><h3>Selling price</h3><p class="muted" id="pieceCost"></p>
     <div class="grid"><label>Markup (%)<input name="markup" inputmode="decimal"></label>
-      <label>Selling price (₱) *<input name="price" inputmode="decimal"></label></div>
+      <label>Selling price (₱)<input name="price" inputmode="decimal"></label></div>
     <p class="muted" id="fixedNote"></p></div>
     <p class="error"></p>
     <div class="row actions"><button type="button" data-close>Cancel</button><button class="main" id="stockSave">Add stock</button></div>

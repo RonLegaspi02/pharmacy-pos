@@ -18,7 +18,7 @@
   <dialog id="supplierDlg"><form id="supplierForm" novalidate>
     <h2 id="supplierTitle"></h2>
     <div class="grid">
-      <label>Company name *<input name="name" maxlength="100" autocomplete="off"></label>
+      <label>Company name<input name="name" maxlength="100" autocomplete="off"></label>
       <label>Contact person<input name="contact" maxlength="50" autocomplete="off"></label>
       <label>Phone<input name="phone" type="tel" maxlength="30" autocomplete="off"></label>
       <label>Email<input name="email" type="email" maxlength="100" autocomplete="off" autocapitalize="off"></label>
@@ -33,12 +33,10 @@
   <dialog id="priceDlg"><form id="priceForm" novalidate>
     <h2 id="priceTitle"></h2><p class="muted" id="priceSupplier"></p>
     <div class="grid">
-      <label class="full">Medicine *<select name="product"></select></label>
-      <label>Cost per piece *<input name="price" inputmode="decimal"></label>
-      <label id="banigRow">Cost per blister pack<input name="priceBanig" inputmode="decimal" placeholder="Auto"></label>
-      <label id="boxRow">Cost per box<input name="priceBox" inputmode="decimal" placeholder="Auto"></label>
+      <label class="full">Medicine<select name="product"></select></label>
+      <label>Cost price (₱)<input name="price" inputmode="decimal"></label>
     </div>
-    <p class="muted">If the blister pack or box cost is blank: cost per piece × number of pieces.</p>
+    <p class="muted" id="priceNote"></p>
     <p class="error"></p>
     <div class="row actions"><button type="button" class="danger" id="priceRemove" style="margin-right:auto">Remove</button><button type="button" data-close>Cancel</button><button class="main">Save</button></div>
   </form></dialog>

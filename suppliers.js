@@ -56,14 +56,17 @@ function openSupplier(s) {
 }
 el("add").onclick = () => openSupplier(null);
 
+const checkContact = d => {
+  if (d.contact && !NAME_OK.test(d.contact)) throw new Error("Contact person: letters, spaces, hyphens, apostrophes, and periods only. No numbers.");
+  if (d.phone && !/^[\d+()\-\s]{7,}$/.test(d.phone)) throw new Error("Enter a valid phone number.");
+  if (d.email && !EMAIL_OK.test(d.email)) throw new Error("Enter a valid email address.");
+};
 onSubmit(el("supplierForm"), async () => {
   const d = {};
   for (const k of ["name", "contact", "phone", "email"]) d[k] = sf[k].value.trim().replace(/\s+/g, " ");
   d.address = sf.address.value.trim();
   if (!d.name) throw new Error("Enter the company name.");
-  if (d.contact && !NAME_OK.test(d.contact)) throw new Error("Contact person: letters, spaces, hyphens, apostrophes, and periods only. No numbers.");
-  if (d.phone && !/^[\d+()\-\s]{7,}$/.test(d.phone)) throw new Error("Enter a valid phone number.");
-  if (d.email && !EMAIL_OK.test(d.email)) throw new Error("Enter a valid email address.");
+  checkContact(d);
   if (suppliers.some(x => x.id !== (current && current.id) && x.name.toLowerCase() === d.name.toLowerCase())) throw new Error("A supplier with that name already exists.");
   let id;
   if (current) {
@@ -77,15 +80,34 @@ onSubmit(el("supplierForm"), async () => {
   el("supplierDlg").close(); await refresh(); showDetail(id);
 });
 
+// Contact details sa mismong detalye ng supplier: nase-save pagkatapos i-type ang bawat isa.
+function contactFields(s) {
+  const note = make("p", { className: "saveNote", textContent: "Type to change. It saves by itself." }); note.setAttribute("role", "status");
+  const field = (key, label, tag, props) => {
+    const input = make(tag, { value: s[key] || "", autocomplete: "off", placeholder: "Not set", ...props });
+    input.onchange = async () => {
+      const value = key === "address" ? input.value.trim() : input.value.trim().replace(/\s+/g, " ");
+      try {
+        checkContact({ [key]: value });
+        await db.suppliers.update(s.id, { [key]: value });
+        input.value = s[key] = value; input.removeAttribute("aria-invalid"); note.className = "saveNote good"; note.textContent = label + " saved.";
+        await refresh();
+      } catch (e) { input.setAttribute("aria-invalid", "true"); note.className = "saveNote bad"; note.textContent = e.message + " Not saved."; }
+    };
+    return make("label", {}, label, input);
+  };
+  return make("div", { id: "contactFields" }, make("div", { className: "two" },
+    field("contact", "Contact person", "input", { maxLength: 50 }), field("phone", "Phone", "input", { type: "tel", maxLength: 30 }),
+    field("email", "Email", "input", { type: "email", maxLength: 100, autocapitalize: "off" }), field("address", "Address", "textarea", { rows: 1, maxLength: 1000 })), note);
+}
+
 // ---------- Detalye: profile, price list, deliveries ----------
 function showDetail(id) {
   const s = current = suppliers.find(x => x.id === id), box = el("detail");
   if (!s) return el("detailDlg").close();
   const btn = (text, cls, fn) => make("button", { type: "button", className: cls, textContent: text, onclick: fn });
   const go = fn => () => { el("detailDlg").close(); fn(); };
-  const notSet = () => make("span", { className: "muted", textContent: "Not set" });
-  const link = (href, text) => make("a", { href, textContent: text });
-  const info = (label, value) => make("tr", {}, make("th", { textContent: label }), make("td", {}, value || notSet()));
+  const closeBtn = btn("Close", "", () => el("detailDlg").close());
   const table = (heads, rows) => make("div", { className: "scroll" }, make("table", {},
     make("thead", {}, make("tr", {}, ...heads.map(h => make("th", { className: h.endsWith(" ") ? "num" : "", textContent: h.trim() })))),
     make("tbody", {}, ...rows)));
@@ -97,11 +119,7 @@ function showDetail(id) {
   box.replaceChildren(...[
     make("h2", { textContent: s.name }),
     make("h3", { textContent: "Company profile" }),
-    make("table", { className: "profile" }, make("tbody", {},
-      info("Contact person", s.contact),
-      info("Phone", s.phone && link("tel:" + s.phone.replace(/[^\d+]/g, ""), s.phone)),
-      info("Email", s.email && link("mailto:" + s.email, s.email)),
-      info("Address", s.address && make("span", { style: "white-space:pre-line", textContent: s.address })))),
+    contactFields(s),
 
     make("div", { className: "line" }, make("h3", { textContent: "Price list" }), btn("+ Set price", "", go(() => openPrice(s, null)))),
     make("p", { className: "muted", textContent: "What this supplier charges us. It fills in the cost when you add stock from them." }),
@@ -136,18 +154,16 @@ function showDetail(id) {
 
     make("div", { className: "row actions" },
       btn("Delete", "danger", go(() => askDelete(s))), make("span", { style: "flex:1" }),
-      btn("Close", "", () => el("detailDlg").close()), btn("Edit", "main", go(() => openSupplier(s))))]);
-  if (!el("detailDlg").open) el("detailDlg").showModal();
+      closeBtn, btn("Edit", "main", go(() => openSupplier(s))))]);
+  if (!el("detailDlg").open) { el("detailDlg").showModal(); closeBtn.focus({ preventScroll: true }); el("detailDlg").scrollTop = 0; }
 }
 
 // ---------- Price list ----------
 function priceRows() {
-  const p = productById(Number(pf.product.value));
-  el("banigRow").hidden = !(p && p.perBanig);
-  el("boxRow").hidden = !(p && p.perBox);
-  if (p) { pf.priceBanig.placeholder = p.perBanig ? `Auto (${p.perBanig} pieces)` : ""; pf.priceBox.placeholder = p.perBox ? `Auto (${p.perBox} pieces)` : ""; }
+  el("priceNote").textContent = `What this supplier charges for one ${soldBy(productById(Number(pf.product.value)))[1]}.`;
 }
 pf.product.onchange = priceRows;
+searchable(pf.product, "Medicine");
 
 function openPrice(s, row) {
   current = s; currentPrice = row;
@@ -160,23 +176,20 @@ function openPrice(s, row) {
   pf.product.replaceChildren(...(row ? [] : [make("option", { value: "", textContent: choices.length ? "Choose a medicine" : "All medicines already have a price" })]),
     ...choices.map(p => make("option", { value: p.id, textContent: fullName(p) })));
   pf.product.disabled = !!row;
-  if (row) { pf.product.value = row.productId; pf.price.value = row.price; pf.priceBanig.value = row.priceBanig || ""; pf.priceBox.value = row.priceBox || ""; }
-  priceRows();
+  if (row) { pf.product.value = row.productId; pf.price.value = row.price; }
+  priceRows(); pf.product.refreshSearch();
   open(el("priceDlg"));
+  if (row) pf.price.focus();
 }
 
 onSubmit(el("priceForm"), async () => {
   const p = productById(Number(pf.product.value));
   if (!p) throw new Error("Choose a medicine.");
   const price = num(pf.price.value);
-  if (!isMoney(price) || !price) throw new Error("Enter the cost per piece.");
-  const d = { price: round2(price), priceBanig: 0, priceBox: 0, updated: new Date().toISOString() };
-  for (const k of ["priceBanig", "priceBox"]) {
-    if (el(k === "priceBanig" ? "banigRow" : "boxRow").hidden) continue;
-    const v = num(pf[k].value) ?? 0;
-    if (!isMoney(v)) throw new Error("The blister pack or box cost is not valid.");
-    d[k] = round2(v);
-  }
+  if (!isMoney(price) || !price) throw new Error("Enter the cost price.");
+  const d = { price: Math.round(price * 10000) / 10000, updated: new Date().toISOString() };
+  // Ang dating presyo ng banig o box ay para sa dating puhunan, kaya hindi na ito tama kapag nagbago ang puhunan.
+  if (!currentPrice || d.price !== currentPrice.price) d.priceBanig = d.priceBox = 0;
   if (currentPrice) await db.supplierPrices.update(currentPrice.id, d);
   else await db.supplierPrices.add({ supplierId: current.id, productId: p.id, ...d });
   el("priceDlg").close(); await refresh(); showDetail(current.id);

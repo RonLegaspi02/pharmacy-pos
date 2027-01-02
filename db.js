@@ -106,7 +106,7 @@ const endOfMonth = ym => { const [y, m] = ym.split("-").map(Number); return date
 const round2 = n => Math.round((n + Number.EPSILON) * 100) / 100;
 const peso = n => "₱" + Number(n || 0).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 // Halimbawa: Omeprazole (Inhibita) 40mg Tablet
-const productName = p => [p.generic, p.brand && `(${p.brand})`, p.strength, p.form].filter(Boolean).join(" ");
+const productName = p => [p.generic, p.brand && (p.generic ? `(${p.brand})` : p.brand), p.strength, p.form].filter(Boolean).join(" ");
 // Kung paano binibilang ang isang piraso ng gamot: [pangalan, isa, marami]
 const SOLD_BY = { piece: ["Piece", "piece", "pieces"], bottle: ["Bottle", "bottle", "bottles"], tube: ["Tube", "tube", "tubes"], sachet: ["Sachet", "sachet", "sachets"], pack: ["Pack", "pack", "packs"], vial: ["Vial or ampule", "vial", "vials"] };
 const soldBy = p => SOLD_BY[p && p.soldBy] || SOLD_BY.piece;
