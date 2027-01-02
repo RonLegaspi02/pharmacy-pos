@@ -1,4 +1,4 @@
-const DISCOUNT_RATE = 0.20; // Senior at PWD: 20% ng subtotal, walang VAT compute
+const DISCOUNT_RATE = 0.02; // Suki: 2% ng subtotal
 let items = [], sold = new Map(), discType = "";
 let cart = []; // { productId, unit, qty }
 try { cart = JSON.parse(sessionStorage.getItem("cart")) || []; } catch {}
@@ -81,7 +81,7 @@ function renderCart() {
   const t = totals();
   el("jump").hidden = !cart.length; el("jump").textContent = `View cart · ${peso(t.total)}`;
   el("subtotal").textContent = peso(t.subtotal); el("discount").textContent = "−" + peso(t.discount); el("total").textContent = peso(t.total);
-  el("discLine").hidden = el("holder").hidden = !discType;
+  el("discLine").hidden = !discType;
   const amounts = [...new Set([t.total, ...[20, 50, 100, 200, 500, 1000].filter(n => n > t.total).slice(0, 3)])];
   el("quick").replaceChildren(...amounts.map((n, i) => make("button", { textContent: i ? "₱" + n : "Exact", onclick: () => { el("cash").value = n; say(""); renderChange(); } })));
   renderChange();
@@ -98,7 +98,7 @@ function setDiscount(type) {
   renderCart();
 }
 function reset() {
-  cart = []; for (const id of ["cash", "discName", "discId", "search"]) el(id).value = "";
+  cart = []; for (const id of ["cash", "search"]) el(id).value = "";
   say(""); setDiscount(""); changed();
 }
 el("search").oninput = renderProducts;
@@ -110,13 +110,12 @@ el("clear").onclick = reset;
 
 // Isang transaction lahat: kapag may pumalya, walang mababago sa stock o benta.
 async function saveSale() {
-  const t = totals(), cash = cashValue(), name = el("discName").value.trim(), idNo = el("discId").value.trim();
+  const t = totals(), cash = cashValue();
   if (!cart.length) throw new Error("The cart is empty.");
-  if (discType && (!name || !idNo)) throw new Error(`Enter the ${discType} name and ID number.`);
   if (cash === null || !Number.isFinite(cash)) throw new Error("Enter the cash received.");
   if (cash < t.total) throw new Error("The cash received is not enough.");
   const sale = { date: new Date().toISOString(), day: today(), ...t, cash: round2(cash), change: round2(cash - t.total),
-    discountType: discType, discountName: discType ? name : "", discountId: discType ? idNo : "", status: "completed", by: Lock.role() };
+    discountType: discType, discountName: "", discountId: "", status: "completed", by: Lock.role() };
   const lines = cart.map(l => { const p = find(l.productId); return { productId: p.id, name: productName(p), brand: p.brand || "", unit: l.unit, qty: l.qty, pieces: l.qty * pieces(p, l.unit), price: unitPrice(p, l.unit), total: lineTotal(l) }; });
   await db.transaction("rw", db.sales, db.saleItems, db.batches, async () => {
     sale.id = await db.sales.add({ ...sale });

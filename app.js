@@ -49,8 +49,8 @@ function slipNodes(s, lines) {
     make("h2", { className: "center", textContent: "Sales slip" }),
     make("p", { className: "center", textContent: `No. ${slipNo(s)} · ${new Date(s.date).toLocaleString("en-PH")}` }), make("hr"),
     ...lines.map(l => make("div", {}, row(l.name, peso(l.total)), make("small", { textContent: `${l.qty} × ${peso(l.price)} / ${UNIT_NAMES[l.unit].toLowerCase()}` }))), make("hr"),
-    row("Subtotal", peso(s.subtotal)), s.discountType ? row(`${s.discountType} discount (20%)`, "−" + peso(s.discount)) : null,
+    row("Subtotal", peso(s.subtotal)), s.discountType ? row(`${s.discountType} discount (${s.discountType === "Suki" ? 2 : 20}%)`, "−" + peso(s.discount)) : null,
     row("Total", peso(s.total), true), row("Cash", peso(s.cash)), row("Change", peso(s.change), true),
-    s.discountType ? make("small", { textContent: `${s.discountType}: ${s.discountName} · ID ${s.discountId}` }) : null,
+    s.discountName ? make("small", { textContent: `${s.discountType}: ${s.discountName} · ID ${s.discountId}` }) : null,
     make("hr"), make("p", { className: "center", textContent: "This is not an official receipt." })].filter(Boolean);
 }

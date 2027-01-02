@@ -63,11 +63,11 @@ async function load() {
   for (const r of returns) { const gross = sum(r.items, i => i.amount); for (const i of r.items) addTo(i, -1, r.refund / gross, i.amount); }
   table("best", ["Medicine", "#Pieces", "#Sales"], [...best.values()].filter(b => b.pieces > 0).sort((a, b) => b.pieces - a.pieces).slice(0, 20).map(b => [b.name, String(b.pieces), amount(b.amount)]), "No sales in this period.");
 
-  // Senior/PWD
+  // Discounts (Suki; kasama ang mga lumang Senior/PWD na benta)
   const disc = sales.filter(s => s.discountType);
-  const discRows = disc.map(s => [make("span", {}, `No. ${slipNo(s)}`, make("br"), make("small", { textContent: new Date(s.date).toLocaleDateString("en-PH") })), make("span", {}, `${s.discountType}: ${s.discountName}`, make("br"), make("small", { textContent: "ID " + s.discountId + (s.refunded ? ` · ${peso(s.refunded)} refunded` : "") })), peso(s.subtotal), peso(s.discount)]);
+  const discRows = disc.map(s => [make("span", {}, `No. ${slipNo(s)}`, make("br"), make("small", { textContent: new Date(s.date).toLocaleDateString("en-PH") })), make("span", {}, s.discountName ? `${s.discountType}: ${s.discountName}` : s.discountType, make("br"), make("small", { textContent: [s.discountId && "ID " + s.discountId, s.refunded && `${peso(s.refunded)} refunded`].filter(Boolean).join(" · ") })), peso(s.subtotal), peso(s.discount)]);
   if (disc.length) discRows.push([make("b", { textContent: "Total" }), `${disc.length} transaction(s)`, "", make("b", { textContent: peso(t.discounts) })]);
-  table("discounts", ["Slip", "Customer", "#Before discount", "#Discount"], discRows, "No senior or PWD discounts in this period.");
+  table("discounts", ["Slip", "Customer", "#Before discount", "#Discount"], discRows, "No discounts in this period.");
 
   // Nawalang stock, ayon sa puhunan. Hindi kasama ang "Wrong count" dahil pagtatama lang iyon.
   const pName = new Map(products.map(p => [p.id, productName(p)])), bCost = new Map(batches.map(b => [b.id, b.cost]));

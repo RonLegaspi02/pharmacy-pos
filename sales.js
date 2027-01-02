@@ -25,7 +25,7 @@ async function load() {
   const good = sales.filter(s => s.status !== "voided"), back = returns.filter(r => r.type === "return");
   const total = sum(good, s => s.total), refunds = sum(back, r => r.refund);
   const stat = (k, v) => make("div", {}, make("small", { textContent: k }), make("b", { textContent: v }));
-  el("stats").replaceChildren(stat("Transactions", good.length), stat("Sales", peso(total)), stat("Refunds", peso(refunds)), stat("Net cash", peso(round2(total - refunds))), stat("Senior/PWD discounts", peso(sum(good, s => s.discount))));
+  el("stats").replaceChildren(stat("Transactions", good.length), stat("Sales", peso(total)), stat("Refunds", peso(refunds)), stat("Net cash", peso(round2(total - refunds))), stat("Discounts", peso(sum(good, s => s.discount))));
   el("list").replaceChildren(...sales.map(s => {
     const its = all.filter(i => i.saleId === s.id), dead = s.status === "voided";
     const b = make("button", { className: "item", onclick: () => openSale(s.id) },
