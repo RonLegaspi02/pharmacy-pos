@@ -70,7 +70,7 @@ function openProduct(p) {
   editing = !!p; current = p;
   el("productForm").reset();
   el("productTitle").textContent = p ? "Edit medicine" : "New medicine";
-  el("priceFields").hidden = !p || !p.price;
+  el("priceFields").hidden = !p || !(p.price || p.cost);
   if (p) {
     for (const k of ["generic", "brand", "strength", "form", "category", "perBanig", "perBox", "reorder", "price", "priceBanig", "priceBox"]) pf[k].value = p[k] || "";
     pf.rx.value = p.rx ? "1" : "";
@@ -94,7 +94,7 @@ onSubmit(el("productForm"), async () => {
     ["generic", "brand", "strength", "form"].every(k => (x[k] || "").toLowerCase() === d[k].toLowerCase()));
   if (same) throw new Error("This medicine is already on the list.");
   if (editing) {
-    if (current.price) {
+    if (current.price || pf.price.value.trim()) {
       d.price = num(pf.price.value);
       if (!isMoney(d.price) || !d.price) throw new Error("Enter a valid price per piece.");
       d.price = round2(d.price);
@@ -235,5 +235,45 @@ onSubmit(el("adjustForm"), async () => {
 // Galing sa Reports: inventory.html#low, #near, #expired, o #pending
 const wanted = el("filters").querySelector(`[data-f="${location.hash.slice(1).replace(/\W/g, "")}"]`);
 if (wanted) wanted.click();
+// ---------- Import ng listahan (JSON). Hindi ginagalaw ang mga gamot na nasa listahan na. ----------
+let importing = [];
+const plain = s => String(s || "").toLowerCase().replace(/[^a-z0-9+]/g, "");
+const sameMedicine = (a, b) => plain(a.strength) === plain(b.strength) && (a.brand && b.brand ? plain(a.brand) === plain(b.brand) : plain(a.generic) === plain(b.generic) && plain(a.brand) === plain(b.brand) && plain(a.form) === plain(b.form));
+el("importBtn").onclick = () => el("importFile").click();
+el("importFile").onchange = async e => {
+  const file = e.target.files[0]; e.target.value = ""; el("importError").textContent = "";
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text()), text = (v, n) => String(v ?? "").trim().slice(0, n), whole = v => Number.isInteger(v) && v > 0 ? v : 0;
+    if (data.type !== "pharmacy-medicines" || !Array.isArray(data.items) || !data.items.length) throw 0;
+    importing = data.items.map(i => {
+      const size = i.unit === "box" ? whole(i.perBox) : 1;
+      if (!text(i.generic, 1) || !size || !(Number(i.cost) >= 0)) throw 0;
+      const d = { generic: text(i.generic, 120), brand: text(i.brand, 80), strength: text(i.strength, 60), form: text(i.form, 40), category: text(i.category, 60), rx: !!i.rx, perBanig: whole(i.perBanig), perBox: whole(i.perBox), reorder: whole(i.reorder), price: 0, priceBanig: 0, priceBox: 0, cost: Number(i.cost) / size };
+      const stock = (i.stock || []).map(b => { if (!/^\d{4}-\d\d-\d\d$/.test(b.expiry) || !whole(b.qty)) throw 0; return { expiry: b.expiry, received: b.qty * size }; });
+      return { d, stock, unit: i.unit === "box" ? "box" : "piece", unitCost: Number(i.cost), have: items.some(p => sameMedicine(p, d)) };
+    });
+  } catch { el("importError").textContent = "This is not a valid medicine list. Nothing was added."; return; }
+  const fresh = importing.filter(x => !x.have), cell = (t, n) => make("td", { className: n ? "num" : "", textContent: t }), th = (t, n) => make("th", { className: n ? "num" : "", textContent: t });
+  el("importList").replaceChildren(make("thead", {}, make("tr", {}, th("Medicine"), th("Cost", 1), th("Delivered", 1))), make("tbody", {}, ...importing.map(x => make("tr", { className: x.have ? "muted" : "" },
+    make("td", {}, productName(x.d), x.have ? make("span", { className: "tag", style: "margin-left:8px", textContent: "Already on the list" }) : null),
+    cell(`${peso(x.unitCost)} / ${x.unit}`, 1), cell(x.stock.length ? x.stock.reduce((n, b) => n + b.received, 0) + " pieces" : "", 1)))));
+  el("importStock").checked = false; el("importStockRow").hidden = !fresh.some(x => x.stock.length);
+  el("importGo").disabled = !fresh.length; el("importGo").textContent = fresh.length ? `Add ${fresh.length} medicine${fresh.length === 1 ? "" : "s"}` : "Nothing new to add";
+  open(el("importDlg"));
+};
+el("importGo").onclick = async () => {
+  const go = el("importGo"); if (go.disabled) return;
+  go.disabled = true;
+  try {
+    await db.transaction("rw", db.products, db.batches, async () => {
+      for (const x of importing.filter(x => !x.have)) {
+        const id = await db.products.add({ ...x.d });
+        if (el("importStock").checked) for (const b of x.stock) await db.batches.add({ productId: id, expiry: b.expiry, qty: b.received, received: b.received, unit: x.unit, cost: x.d.cost, supplier: "", by: Lock.role(), added: new Date().toISOString() });
+      }
+    });
+    el("importDlg").close(); await refresh();
+  } catch (e) { el("importDlg").querySelector(".error").textContent = e.message; go.disabled = false; }
+};
 window.onSynced = refresh;
 refresh().catch(e => { el("list").textContent = "❌ Could not open the database: " + e.message; });
